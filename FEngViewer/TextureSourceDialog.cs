@@ -52,7 +52,7 @@ internal sealed class TextureSourceDialog : Form
     private readonly TextBox _filter = new()
     {
         Dock = DockStyle.Fill,
-        PlaceholderText = "按贴图名、TPK、BinKey 或档案过滤…",
+        PlaceholderText = EditorStrings.T("按贴图名、TPK、BinKey 或档案过滤…", "Filter by texture name, TPK, BinKey, or archive…"),
         Margin = new Padding(0, 0, 6, 4)
     };
     private readonly Label _filterCount = new()
@@ -128,7 +128,9 @@ internal sealed class TextureSourceDialog : Form
         AutoSize = true,
         MaximumSize = new Size(880, 0),
         ForeColor = SystemColors.GrayText,
-        Text = "预览棋盘格表示透明区域。只读浏览：不会修改档案、工程或未保存修改。TPK 像素按所选条目解码，并复用已有 PNG 缓存。"
+        Text = EditorStrings.T(
+            "预览棋盘格表示透明区域。只读浏览：不会修改档案、工程或未保存修改。TPK 像素按所选条目解码，并复用已有 PNG 缓存。",
+            "The preview checkerboard indicates transparency. Read-only browsing: archives, projects, and unsaved changes are not modified. TPK pixels are decoded from the selected entry and reuse the existing PNG cache.")
     };
 
     private readonly List<BinaryTextureInfo> _allEntries = new();
@@ -146,7 +148,8 @@ internal sealed class TextureSourceDialog : Form
         _documentName = documentName;
         _objectName = objectName;
 
-        Text = "贴图来源 · " + (request.Name ?? $"0x{request.ID:X8}");
+        Text = string.Format(EditorStrings.T("贴图来源 · {0}", "Texture Source · {0}"),
+            request.Name ?? $"0x{request.ID:X8}");
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.Sizable;
         ShowInTaskbar = false;
@@ -172,19 +175,22 @@ internal sealed class TextureSourceDialog : Form
 
     private void BuildLayout()
     {
-        _entries.Columns.Add("档案", 90);
+        _entries.Columns.Add(EditorStrings.T("档案", "Archive"), 90);
         _entries.Columns.Add("TPK", 160);
-        _entries.Columns.Add("贴图名", 170);
+        _entries.Columns.Add(EditorStrings.T("贴图名", "Texture"), 170);
         _entries.Columns.Add("BinKey", 96);
-        _entries.Columns.Add("尺寸", 72);
-        _entries.Columns.Add("格式", 120);
-        _entries.Columns.Add("条目", 58);
+        _entries.Columns.Add(EditorStrings.T("尺寸", "Size"), 72);
+        _entries.Columns.Add(EditorStrings.T("格式", "Format"), 120);
+        _entries.Columns.Add(EditorStrings.T("条目", "Entry"), 58);
 
-        _summary.Text = $"对象：{_objectName}\r\n" +
-                        $"FNG：{_documentName}\r\n" +
-                        $"FNG 资源请求：{_request.Name ?? "(未命名)"} · FNG 资源请求 ID 0x{_request.ID:X8}\r\n" +
-                        $"结果：{StatusText()}";
-        _sourceKind.Text = "来源类型：" + SourceKindText();
+        _summary.Text = EditorStrings.T("对象：", "Object: ") + _objectName + "\r\n" +
+                        EditorStrings.T("FNG：", "FNG: ") + _documentName + "\r\n" +
+                        EditorStrings.T("FNG 资源请求：", "FNG resource request: ") +
+                        (_request.Name ?? EditorStrings.T("(未命名)", "(unnamed)")) +
+                        EditorStrings.T(" · FNG 资源请求 ID 0x", " · FNG resource request ID 0x") +
+                        $"{_request.ID:X8}\r\n" +
+                        EditorStrings.T("结果：", "Result: ") + StatusText();
+        _sourceKind.Text = EditorStrings.T("来源类型：", "Source type: ") + SourceKindText();
         _sourceKind.ForeColor = SourceKindColor();
 
         var header = new TableLayoutPanel
@@ -250,7 +256,7 @@ internal sealed class TextureSourceDialog : Form
         content.Controls.Add(_split);
         content.Controls.Add(_messagePanel);
 
-        var close = new Button { Text = "关闭", AutoSize = true, DialogResult = DialogResult.Cancel };
+        var close = new Button { Text = EditorStrings.T("关闭", "Close"), AutoSize = true, DialogResult = DialogResult.Cancel };
         var footer = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -292,7 +298,8 @@ internal sealed class TextureSourceDialog : Form
 
     private void Populate()
     {
-        _headline.Text = "贴图来源 · " + (_request.Name ?? $"0x{_request.ID:X8}");
+        _headline.Text = string.Format(EditorStrings.T("贴图来源 · {0}", "Texture Source · {0}"),
+            _request.Name ?? $"0x{_request.ID:X8}");
 
         if (_resolution.Entry != null)
         {
@@ -311,10 +318,15 @@ internal sealed class TextureSourceDialog : Form
         if (_hasList)
         {
             _listHint.Text = _resolution.Status == TextureLookupStatus.Ambiguous
-                ? "名称未精确匹配；以下为候选条目（只读）。同名条目请用 BinKey 和条目序号区分。"
+                ? EditorStrings.T("名称未精确匹配；以下为候选条目（只读）。同名条目请用 BinKey 和条目序号区分。",
+                    "The name did not match exactly; the entries below are candidates (read-only). Distinguish entries with the same name by BinKey and entry ordinal.")
                 : _resolution.MatchingEntryCount > 1
-                    ? $"当前对象命中已定位；同名条目 {_resolution.MatchingEntryCount} 个，按档案顺序命中第 1 个。下方为同一 TPK 的全部条目（只读）。"
-                    : "当前对象命中已定位；下方为同一 TPK 的全部条目（只读）。可用名称 / TPK / BinKey 过滤。";
+                    ? string.Format(EditorStrings.T(
+                        "当前对象命中已定位；同名条目 {0} 个，按档案顺序命中第 1 个。下方为同一 TPK 的全部条目（只读）。",
+                        "The matched entry for the current object has been located; there are {0} entries with the same name, and the first in archive order was matched. All entries from the same TPK are listed below (read-only)."),
+                        _resolution.MatchingEntryCount)
+                    : EditorStrings.T("当前对象命中已定位；下方为同一 TPK 的全部条目（只读）。可用名称 / TPK / BinKey 过滤。",
+                        "The matched entry for the current object has been located; all entries from the same TPK are listed below (read-only). Filter by name / TPK / BinKey.");
             _listHint.ForeColor = _resolution.Status == TextureLookupStatus.Ambiguous
                 ? Color.FromArgb(190, 100, 20)
                 : EditorTheme.Muted;
@@ -368,10 +380,12 @@ internal sealed class TextureSourceDialog : Form
         _externalWarning.Visible = external;
         if (external)
         {
-            _externalWarning.Text = "外部共享包：这是当前容器工程之外的档案。查看只读，当前工程、编辑标签和未保存修改保持不变。";
+            _externalWarning.Text = EditorStrings.T(
+                "外部共享包：这是当前容器工程之外的档案。查看只读，当前工程、编辑标签和未保存修改保持不变。",
+                "External shared package: this archive is outside the current container project. Viewing is read-only; the current project, editor tabs, and unsaved changes remain unchanged.");
             _externalWarning.ForeColor = Color.FromArgb(190, 100, 20);
         }
-        _sourceKind.Text = "来源类型：" + SourceKindText();
+        _sourceKind.Text = EditorStrings.T("来源类型：", "Source type: ") + SourceKindText();
         _sourceKind.ForeColor = SourceKindColor();
     }
 
@@ -425,7 +439,8 @@ internal sealed class TextureSourceDialog : Form
                     shown++;
                 }
             }
-            _filterCount.Text = $"显示 {shown} / {_allEntries.Count}";
+            _filterCount.Text = string.Format(EditorStrings.T("显示 {0} / {1}", "Showing {0} / {1}"),
+                shown, _allEntries.Count);
         }
         finally
         {
@@ -487,10 +502,13 @@ internal sealed class TextureSourceDialog : Form
 
     private static string BuildItemToolTip(BinaryTextureInfo info)
     {
-        var text = $"{info.ArchivePath}\n{info.TpkName} #{info.TpkOrdinal} · 条目 #{info.TextureOrdinal}\n" +
+        var text = $"{info.ArchivePath}\n{info.TpkName} #{info.TpkOrdinal}" +
+                   EditorStrings.T(" · 条目 #", " · Entry #") + $"{info.TextureOrdinal}\n" +
                    $"BinKey 0x{info.BinKey:X8} · {info.Width}×{info.Height} · {info.Compression}";
         if (info.TpkBlockOffset.HasValue)
-            text += $"\nTPK 块偏移 0x{info.TpkBlockOffset:X}" + (info.ArchiveHasOuterCompression ? "（逻辑偏移）" : "");
+            text += "\n" + EditorStrings.T("TPK 块偏移", "TPK block offset") +
+                    $" 0x{info.TpkBlockOffset:X}" +
+                    (info.ArchiveHasOuterCompression ? EditorStrings.T("（逻辑偏移）", " (logical offset)") : "");
         return text;
     }
 
@@ -499,13 +517,15 @@ internal sealed class TextureSourceDialog : Form
         if (info == null) return;
         _selectedInfo = info;
         SetDetailsText(BuildArchiveDetails(info));
-        _sourceKind.Text = "来源类型：" + SourceKindText();
+        _sourceKind.Text = EditorStrings.T("来源类型：", "Source type: ") + SourceKindText();
         _sourceKind.ForeColor = SourceKindColor();
         var external = IsExternal(info.ArchivePath);
         _externalWarning.Visible = external;
         if (external)
         {
-            _externalWarning.Text = "外部共享包：这是当前容器工程之外的档案。查看只读，当前工程、编辑标签和未保存修改保持不变。";
+            _externalWarning.Text = EditorStrings.T(
+                "外部共享包：这是当前容器工程之外的档案。查看只读，当前工程、编辑标签和未保存修改保持不变。",
+                "External shared package: this archive is outside the current container project. Viewing is read-only; the current project, editor tabs, and unsaved changes remain unchanged.");
             _externalWarning.ForeColor = Color.FromArgb(190, 100, 20);
         }
 
@@ -513,7 +533,7 @@ internal sealed class TextureSourceDialog : Form
         try { png = info.GetPng(); }
         catch (Exception error)
         {
-            _previewStatus.Text = "像素解码失败：" + error.Message;
+            _previewStatus.Text = EditorStrings.T("像素解码失败：", "Pixel decoding failed: ") + error.Message;
             _previewStatus.ForeColor = Color.Firebrick;
             SetPreview(null);
             return;
@@ -522,41 +542,46 @@ internal sealed class TextureSourceDialog : Form
         var previewError = SetPreview(png);
         if (previewError != null)
         {
-            _previewStatus.Text = "像素解码失败：" + previewError;
+            _previewStatus.Text = EditorStrings.T("像素解码失败：", "Pixel decoding failed: ") + previewError;
             _previewStatus.ForeColor = Color.Firebrick;
             return;
         }
-        _previewStatus.Text = $"{info.Width} × {info.Height} · {info.Compression} · PNG {png.Length:N0} 字节";
+        _previewStatus.Text = string.Format(EditorStrings.T(
+            "{0} × {1} · {2} · PNG {3:N0} 字节", "{0} × {1} · {2} · PNG {3:N0} bytes"),
+            info.Width, info.Height, info.Compression, png.Length);
         _previewStatus.ForeColor = SystemColors.GrayText;
     }
 
     private void ShowLoosePng()
     {
         SetDetailsText(BuildLooseDetails());
-        _sourceKind.Text = "来源类型：" + SourceKindText();
+        _sourceKind.Text = EditorStrings.T("来源类型：", "Source type: ") + SourceKindText();
         _sourceKind.ForeColor = SourceKindColor();
         var previewError = SetPreview(_resolution.PngData);
         if (previewError != null)
         {
-            _previewStatus.Text = "像素解码失败：" + previewError;
+            _previewStatus.Text = EditorStrings.T("像素解码失败：", "Pixel decoding failed: ") + previewError;
             _previewStatus.ForeColor = Color.Firebrick;
             return;
         }
-        _previewStatus.Text = $"PNG {_resolution.PngData.Length:N0} 字节";
+        _previewStatus.Text = string.Format(EditorStrings.T("PNG {0:N0} 字节", "PNG {0:N0} bytes"),
+            _resolution.PngData.Length);
         _previewStatus.ForeColor = SystemColors.GrayText;
     }
 
     private void ShowProjectOverride()
     {
         SetDetailsText(BuildProjectOverrideDetails());
-        _sourceKind.Text = "来源类型：" + SourceKindText();
+        _sourceKind.Text = EditorStrings.T("来源类型：", "Source type: ") + SourceKindText();
         _sourceKind.ForeColor = SourceKindColor();
         if (_resolution.PngData is not { Length: > 0 })
         {
             _previewStatus.Text = _resolution.InputKind == TextureInputKind.Dds
-                ? $"DDS {_resolution.Format} · {_resolution.Width} × {_resolution.Height} · " +
-                  $"{_resolution.MipCount} mip · 预览不可用"
-                : "PNG 预览不可用";
+                ? string.Format(EditorStrings.T(
+                    "DDS {0} · {1} × {2} · {3} mip · 预览不可用",
+                    "DDS {0} · {1} × {2} · {3} mip · preview unavailable"),
+                    _resolution.Format, _resolution.Width, _resolution.Height, _resolution.MipCount)
+                : EditorStrings.T("PNG 预览不可用", "PNG preview unavailable");
             _previewStatus.ForeColor = Color.FromArgb(190, 100, 20);
             SetPreview(null);
             return;
@@ -564,14 +589,19 @@ internal sealed class TextureSourceDialog : Form
         var previewError = SetPreview(_resolution.PngData);
         if (previewError != null)
         {
-            _previewStatus.Text = "像素解码失败：" + previewError;
+            _previewStatus.Text = EditorStrings.T("像素解码失败：", "Pixel decoding failed: ") + previewError;
             _previewStatus.ForeColor = Color.Firebrick;
             return;
         }
         _previewStatus.Text = _resolution.InputKind == TextureInputKind.Dds
-            ? $"{_resolution.Width} × {_resolution.Height} · DDS {_resolution.Format} · " +
-              $"{_resolution.MipCount} mip · 预览 PNG {_resolution.PngData.Length:N0} 字节"
-            : $"{_resolution.Width} × {_resolution.Height} · PNG · {_resolution.PngData.Length:N0} 字节";
+            ? string.Format(EditorStrings.T(
+                "{0} × {1} · DDS {2} · {3} mip · 预览 PNG {4:N0} 字节",
+                "{0} × {1} · DDS {2} · {3} mip · preview PNG {4:N0} bytes"),
+                _resolution.Width, _resolution.Height, _resolution.Format, _resolution.MipCount,
+                _resolution.PngData.Length)
+            : string.Format(EditorStrings.T(
+                "{0} × {1} · PNG · {2:N0} 字节", "{0} × {1} · PNG · {2:N0} bytes"),
+                _resolution.Width, _resolution.Height, _resolution.PngData.Length);
         _previewStatus.ForeColor = SystemColors.GrayText;
     }
 
@@ -579,24 +609,32 @@ internal sealed class TextureSourceDialog : Form
     {
         var lines = new List<string>
         {
-            "来源类型：工程贴图覆盖（.fengproj，只影响当前 FNG）",
-            "覆盖文件：" + _resolution.Source,
-            "贴图名：" + (_resolution.SourceTexture ?? _request.Name ?? "(未命名)"),
-            $"尺寸：{_resolution.Width} × {_resolution.Height}",
+            EditorStrings.T("来源类型：工程贴图覆盖（.fengproj，只影响当前 FNG）",
+                "Source type: project texture override (.fengproj, affects only the current FNG)"),
+            EditorStrings.T("覆盖文件：", "Override file: ") + _resolution.Source,
+            EditorStrings.T("贴图名：", "Texture name: ") +
+            (_resolution.SourceTexture ?? _request.Name ?? EditorStrings.T("(未命名)", "(unnamed)")),
+            string.Format(EditorStrings.T("尺寸：{0} × {1}", "Size: {0} × {1}"),
+                _resolution.Width, _resolution.Height),
         };
         if (_resolution.InputKind == TextureInputKind.Dds)
         {
-            lines.Add("格式：DDS " + _resolution.Format + "（原始字节）");
-            lines.Add($"Mip：{_resolution.MipCount} 级");
+            lines.Add(EditorStrings.T("格式：DDS ", "Format: DDS ") + _resolution.Format +
+                      EditorStrings.T("（原始字节）", " (raw bytes)"));
+            lines.Add(string.Format(EditorStrings.T("Mip：{0} 级", "Mip: {0} levels"),
+                _resolution.MipCount));
         }
         else
         {
-            lines.Add("格式：PNG（覆盖层）");
+            lines.Add(EditorStrings.T("格式：PNG（覆盖层）", "Format: PNG (override)"));
         }
         lines.Add("");
-        lines.Add("FNG 资源请求：" + (_request.Name ?? "(未命名)"));
-        lines.Add($"FNG 资源请求 ID：0x{_request.ID:X8}");
-        lines.Add("说明：覆盖优先于松散 PNG、当前容器和共享档案；保存工程后生效。");
+        lines.Add(EditorStrings.T("FNG 资源请求：", "FNG resource request: ") +
+                  (_request.Name ?? EditorStrings.T("(未命名)", "(unnamed)")));
+        lines.Add(string.Format(EditorStrings.T("FNG 资源请求 ID：0x{0:X8}", "FNG resource request ID: 0x{0:X8}"),
+            _request.ID));
+        lines.Add(EditorStrings.T("说明：覆盖优先于松散 PNG、当前容器和共享档案；保存工程后生效。",
+            "Note: overrides take precedence over loose PNGs, the current container, and shared archives; they take effect after the project is saved."));
         return string.Join(Environment.NewLine, lines);
     }
 
@@ -612,7 +650,7 @@ internal sealed class TextureSourceDialog : Form
         var old = _preview.Image;
         _preview.Image = null;
         old?.Dispose();
-        if (png == null || png.Length == 0) return "没有像素数据";
+        if (png == null || png.Length == 0) return EditorStrings.T("没有像素数据", "No pixel data");
         try
         {
             using var stream = new MemoryStream(png, writable: false);
@@ -631,36 +669,57 @@ internal sealed class TextureSourceDialog : Form
         var external = IsExternal(info.ArchivePath);
         var lines = new List<string>
         {
-            "来源类型：" + (external ? "外部共享包（不属于当前工程）" : "当前容器"),
-            "档案：" + info.ArchivePath,
-            "档案外层压缩：" + (info.ArchiveHasOuterCompression
-                ? "整文件压缩（偏移基于解压后的逻辑流）"
-                : "无（偏移即档案物理偏移）"),
+            EditorStrings.T("来源类型：", "Source type: ") +
+            (external
+                ? EditorStrings.T("外部共享包（不属于当前工程）", "External shared package (outside the current project)")
+                : EditorStrings.T("当前容器", "Current container")),
+            EditorStrings.T("档案：", "Archive: ") + info.ArchivePath,
+            EditorStrings.T("档案外层压缩：", "Archive outer compression: ") +
+            (info.ArchiveHasOuterCompression
+                ? EditorStrings.T("整文件压缩（偏移基于解压后的逻辑流）",
+                    "whole-file compression (offsets are relative to the decompressed logical stream)")
+                : EditorStrings.T("无（偏移即档案物理偏移）",
+                    "none (offsets are physical archive offsets)")),
             "",
-            $"TPK：{info.TpkName} · 目录序号 #{info.TpkOrdinal}",
+            string.Format(EditorStrings.T("TPK：{0} · 目录序号 #{1}", "TPK: {0} · catalog ordinal #{1}"),
+                info.TpkName, info.TpkOrdinal),
         };
         if (info.TpkBlockOffset.HasValue)
-            lines.Add($"TPK 块偏移：0x{info.TpkBlockOffset:X}" +
-                      (info.ArchiveHasOuterCompression ? "（逻辑偏移）" : ""));
+            lines.Add(string.Format(EditorStrings.T("TPK 块偏移：0x{0:X}", "TPK block offset: 0x{0:X}"),
+                          info.TpkBlockOffset.Value) +
+                      (info.ArchiveHasOuterCompression ? EditorStrings.T("（逻辑偏移）", " (logical offset)") : ""));
         else
-            lines.Add("TPK 块偏移：未确认（容器索引的 TPK 块数量与目录不一致）");
+            lines.Add(EditorStrings.T(
+                "TPK 块偏移：未确认（容器索引的 TPK 块数量与目录不一致）",
+                "TPK block offset: unconfirmed (the container index TPK block count does not match the catalog)"));
         lines.Add("");
-        lines.Add("TPK 贴图名：" + info.Name);
-        lines.Add($"贴图 BinKey：0x{info.BinKey:X8}");
-        lines.Add($"尺寸：{info.Width} × {info.Height}");
-        lines.Add("TPK 存储格式：" + info.Compression);
-        lines.Add("Mip 数：" + Math.Max(1, info.MipCount));
-        lines.Add("条目序号：#" + info.TextureOrdinal);
+        lines.Add(EditorStrings.T("TPK 贴图名：", "TPK texture name: ") + info.Name);
+        lines.Add(string.Format(EditorStrings.T("贴图 BinKey：0x{0:X8}", "Texture BinKey: 0x{0:X8}"),
+            info.BinKey));
+        lines.Add(string.Format(EditorStrings.T("尺寸：{0} × {1}", "Size: {0} × {1}"),
+            info.Width, info.Height));
+        lines.Add(EditorStrings.T("TPK 存储格式：", "TPK storage format: ") + info.Compression);
+        lines.Add(EditorStrings.T("Mip 数：", "Mip count: ") + Math.Max(1, info.MipCount));
+        lines.Add(EditorStrings.T("条目序号：#", "Entry ordinal: #") + info.TextureOrdinal);
         lines.Add("");
-        lines.Add("FNG 资源请求：" + (_request.Name ?? "(未命名)"));
-        lines.Add($"FNG 资源请求 ID：0x{_request.ID:X8}");
-        lines.Add("说明：请求名的 .tga 只是 FNG 资源名/匹配键；实际像素来自 TPK 条目（DDS 风格压缩），预览转为 PNG。");
+        lines.Add(EditorStrings.T("FNG 资源请求：", "FNG resource request: ") +
+                  (_request.Name ?? EditorStrings.T("(未命名)", "(unnamed)")));
+        lines.Add(string.Format(EditorStrings.T("FNG 资源请求 ID：0x{0:X8}", "FNG resource request ID: 0x{0:X8}"),
+            _request.ID));
+        lines.Add(EditorStrings.T(
+            "说明：请求名的 .tga 只是 FNG 资源名/匹配键；实际像素来自 TPK 条目（DDS 风格压缩），预览转为 PNG。",
+            "Note: the .tga in the request name is only the FNG resource name/matching key; the actual pixels come from the TPK entry (DDS-style compression), and the preview is converted to PNG."));
         if (!string.IsNullOrEmpty(_resolution.Note))
-            lines.Add("命中说明：" + _resolution.Note);
+            lines.Add(EditorStrings.T("命中说明：", "Match note: ") + _resolution.Note);
         if (_resolution.Status == TextureLookupStatus.Ambiguous)
-            lines.Add($"说明：名称未精确匹配，当前是 {_resolution.Candidates.Count} 个候选之一；未自动选择。");
+            lines.Add(string.Format(EditorStrings.T(
+                "说明：名称未精确匹配，当前是 {0} 个候选之一；未自动选择。",
+                "Note: the name did not match exactly; this is one of {0} candidates and none was selected automatically."),
+                _resolution.Candidates.Count));
         if (external)
-            lines.Add("提示：查看外部共享包不会切换工程、关闭编辑标签或丢失未保存修改。");
+            lines.Add(EditorStrings.T(
+                "提示：查看外部共享包不会切换工程、关闭编辑标签或丢失未保存修改。",
+                "Tip: viewing an external shared package does not switch projects, close editor tabs, or lose unsaved changes."));
         return string.Join(Environment.NewLine, lines);
     }
 
@@ -668,16 +727,18 @@ internal sealed class TextureSourceDialog : Form
     {
         var lines = new List<string>
         {
-            "来源类型：松散 PNG（textures/*.png 覆盖层，优先于档案 TPK）",
-            "文件：" + _resolution.Source,
+            EditorStrings.T("来源类型：松散 PNG（textures/*.png 覆盖层，优先于档案 TPK）",
+                "Source type: loose PNG (textures/*.png override, takes precedence over archive TPKs)"),
+            EditorStrings.T("文件：", "File: ") + _resolution.Source,
         };
         try
         {
             var file = new FileInfo(_resolution.Source);
             if (file.Exists)
             {
-                lines.Add($"文件大小：{file.Length:N0} 字节");
-                lines.Add("修改时间：" + file.LastWriteTime);
+                lines.Add(string.Format(EditorStrings.T("文件大小：{0:N0} 字节", "File size: {0:N0} bytes"),
+                    file.Length));
+                lines.Add(EditorStrings.T("修改时间：", "Modified: ") + file.LastWriteTime);
             }
         }
         catch (Exception)
@@ -685,10 +746,15 @@ internal sealed class TextureSourceDialog : Form
             // Size/time are informative only.
         }
         lines.Add("");
-        lines.Add("松散 PNG 名称：" + (_resolution.SourceTexture ?? _resolution.RequestedName));
-        lines.Add("FNG 资源请求：" + (_request.Name ?? "(未命名)"));
-        lines.Add($"FNG 资源请求 ID：0x{_request.ID:X8}");
-        lines.Add("命中说明：松散 PNG 优先，因此本次渲染没有使用容器或共享档案 TPK。");
+        lines.Add(EditorStrings.T("松散 PNG 名称：", "Loose PNG name: ") +
+                  (_resolution.SourceTexture ?? _resolution.RequestedName));
+        lines.Add(EditorStrings.T("FNG 资源请求：", "FNG resource request: ") +
+                  (_request.Name ?? EditorStrings.T("(未命名)", "(unnamed)")));
+        lines.Add(string.Format(EditorStrings.T("FNG 资源请求 ID：0x{0:X8}", "FNG resource request ID: 0x{0:X8}"),
+            _request.ID));
+        lines.Add(EditorStrings.T(
+            "命中说明：松散 PNG 优先，因此本次渲染没有使用容器或共享档案 TPK。",
+            "Match note: loose PNGs take precedence, so this render did not use a container or shared-archive TPK."));
         return string.Join(Environment.NewLine, lines);
     }
 
@@ -696,17 +762,24 @@ internal sealed class TextureSourceDialog : Form
     {
         var lines = new List<string>
         {
-            "FNG 资源请求：" + (_request.Name ?? "(未命名)"),
-            $"FNG 资源请求 ID：0x{_request.ID:X8}",
-            "结果：" + StatusText(),
+            EditorStrings.T("FNG 资源请求：", "FNG resource request: ") +
+            (_request.Name ?? EditorStrings.T("(未命名)", "(unnamed)")),
+            string.Format(EditorStrings.T("FNG 资源请求 ID：0x{0:X8}", "FNG resource request ID: 0x{0:X8}"),
+                _request.ID),
+            EditorStrings.T("结果：", "Result: ") + StatusText(),
         };
         if (!string.IsNullOrWhiteSpace(_resolution.Message))
-            lines.Add("说明：" + _resolution.Message);
+            lines.Add(EditorStrings.T("说明：", "Note: ") + _resolution.Message);
         lines.Add("");
-        lines.Add("查找顺序：textures/*.png（松散覆盖） → 当前容器档案 → 用户配置的共享档案。");
+        lines.Add(EditorStrings.T(
+            "查找顺序：textures/*.png（松散覆盖） → 当前容器档案 → 用户配置的共享档案。",
+            "Lookup order: textures/*.png (loose override) → current container archive → user-configured shared archives."));
         if (_resolution.Status == TextureLookupStatus.Ambiguous)
         {
-            lines.Add($"候选：{_resolution.Candidates.Count} 个（名称被 TPK 头截断，无法唯一确定）");
+            lines.Add(string.Format(EditorStrings.T(
+                "候选：{0} 个（名称被 TPK 头截断，无法唯一确定）",
+                "Candidates: {0} (the name is truncated by the TPK header and cannot be uniquely determined)"),
+                _resolution.Candidates.Count));
             foreach (var candidate in _resolution.Candidates.Take(12))
             {
                 lines.Add($"  · {Path.GetFileName(candidate.ArchivePath)} :: {candidate.TpkName} / " +
@@ -715,32 +788,41 @@ internal sealed class TextureSourceDialog : Form
             if (_resolution.Candidates.Count > 12) lines.Add("  · …");
         }
         if (_resolution.Status == TextureLookupStatus.Error)
-            lines.Add("提示：请检查 Binary 运行库配置、档案路径和 TPK 解码错误。");
+            lines.Add(EditorStrings.T("提示：请检查 Binary 运行库配置、档案路径和 TPK 解码错误。",
+                "Tip: check the Binary runtime configuration, archive paths, and TPK decoding errors."));
         return string.Join(Environment.NewLine, lines);
     }
 
     private string StatusText() => _resolution.Status switch
     {
         TextureLookupStatus.Found => _resolution.IsArchiveEntry
-            ? "已找到（TPK 档案）"
-            : _resolution.IsProjectOverride ? "已找到（工程贴图覆盖）" : "已找到（松散 PNG）",
-        TextureLookupStatus.NoRequest => "未设置贴图资源",
-        TextureLookupStatus.WrongType => "资源类型不是图片",
-        TextureLookupStatus.NotFound => "未找到",
-        TextureLookupStatus.Ambiguous => $"存在歧义（{_resolution.Candidates.Count} 个候选）",
-        TextureLookupStatus.Error => "来源或解码错误",
+            ? EditorStrings.T("已找到（TPK 档案）", "Found (TPK archive)")
+            : _resolution.IsProjectOverride
+                ? EditorStrings.T("已找到（工程贴图覆盖）", "Found (project texture override)")
+                : EditorStrings.T("已找到（松散 PNG）", "Found (loose PNG)"),
+        TextureLookupStatus.NoRequest => EditorStrings.T("未设置贴图资源", "No texture resource set"),
+        TextureLookupStatus.WrongType => EditorStrings.T("资源类型不是图片", "Resource type is not an image"),
+        TextureLookupStatus.NotFound => EditorStrings.T("未找到", "Not found"),
+        TextureLookupStatus.Ambiguous => string.Format(EditorStrings.T("存在歧义（{0} 个候选）", "Ambiguous ({0} candidates)"),
+            _resolution.Candidates.Count),
+        TextureLookupStatus.Error => EditorStrings.T("来源或解码错误", "Source or decoding error"),
         _ => _resolution.Status.ToString(),
     };
 
     private string SourceKindText()
     {
-        if (_resolution.IsProjectOverride) return "工程贴图覆盖";
+        if (_resolution.IsProjectOverride) return EditorStrings.T("工程贴图覆盖", "Project texture override");
         if (_resolution.Entry != null)
-            return IsExternal(_resolution.Entry.ArchivePath) ? "外部共享包" : "当前容器";
+            return IsExternal(_resolution.Entry.ArchivePath)
+                ? EditorStrings.T("外部共享包", "External shared package")
+                : EditorStrings.T("当前容器", "Current container");
         if (_selectedInfo != null)
-            return IsExternal(_selectedInfo.ArchivePath) ? "候选：外部共享包" : "候选：当前容器";
-        if (_resolution.IsFound) return "松散 PNG";
-        if (_resolution.Status == TextureLookupStatus.Ambiguous) return "未确定（存在歧义）";
+            return IsExternal(_selectedInfo.ArchivePath)
+                ? EditorStrings.T("候选：外部共享包", "Candidate: external shared package")
+                : EditorStrings.T("候选：当前容器", "Candidate: current container");
+        if (_resolution.IsFound) return EditorStrings.T("松散 PNG", "Loose PNG");
+        if (_resolution.Status == TextureLookupStatus.Ambiguous)
+            return EditorStrings.T("未确定（存在歧义）", "Undetermined (ambiguous)");
         return "—";
     }
 

@@ -16,7 +16,7 @@ internal sealed class RestoreBackupDialog : Form
     {
         if (backup == null) throw new ArgumentNullException(nameof(backup));
 
-        Text = "从备份恢复 — 确认";
+        Text = EditorStrings.T("从备份恢复 — 确认", "Restore from backup — Confirm");
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -26,14 +26,15 @@ internal sealed class RestoreBackupDialog : Form
 
         var title = new Label
         {
-            Text = "将用原始备份替换当前文件",
+            Text = EditorStrings.T("将用原始备份替换当前文件", "The current file will be replaced with the original backup"),
             Font = new Font(Font.FontFamily, 11f, FontStyle.Bold),
             AutoSize = true,
             Margin = new Padding(0, 0, 0, 6)
         };
         var hint = new Label
         {
-            Text = "恢复会用备份内容覆盖磁盘上的当前文件。恢复前，当前版本会先另存为备份快照。",
+            Text = EditorStrings.T("恢复会用备份内容覆盖磁盘上的当前文件。恢复前，当前版本会先另存为备份快照。",
+                "Restoring overwrites the current file on disk with the backup contents. The current version is saved as a backup snapshot first."),
             AutoSize = true,
             MaximumSize = new Size(680, 0),
             Margin = new Padding(0, 0, 0, 12)
@@ -41,8 +42,9 @@ internal sealed class RestoreBackupDialog : Form
 
         var file = new FileInfo(currentPath);
         var currentState = file.Exists
-            ? $"{file.Length:N0} 字节，修改于 {file.LastWriteTime:yyyy-MM-dd HH:mm:ss}"
-            : "当前文件不存在（恢复会重新创建）";
+            ? string.Format(EditorStrings.T("{0:N0} 字节，修改于 {1:yyyy-MM-dd HH:mm:ss}",
+                "{0:N0} bytes, modified {1:yyyy-MM-dd HH:mm:ss}"), file.Length, file.LastWriteTime)
+            : EditorStrings.T("当前文件不存在（恢复会重新创建）", "The current file does not exist (restoring will recreate it)");
 
         var rows = new TableLayoutPanel
         {
@@ -77,15 +79,15 @@ internal sealed class RestoreBackupDialog : Form
         rows.Controls.Add(title);
         rows.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         rows.Controls.Add(hint);
-        AddLabel("当前文件", 0);
+        AddLabel(EditorStrings.T("当前文件", "Current file"), 0);
         AddBox(currentPath);
-        AddLabel("当前磁盘内容", 10);
+        AddLabel(EditorStrings.T("当前磁盘内容", "Current disk contents"), 10);
         AddLabel(currentState, 0);
-        AddLabel("备份创建时间", 10);
+        AddLabel(EditorStrings.T("备份创建时间", "Backup created"), 10);
         AddLabel(backup.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"), 0);
-        AddLabel("备份 SHA256", 10);
+        AddLabel(EditorStrings.T("备份 SHA256", "Backup SHA256"), 10);
         AddBox(backup.OriginalSha256);
-        AddLabel("备份文件", 10);
+        AddLabel(EditorStrings.T("备份文件", "Backup file"), 10);
         AddBox(backup.OriginalFilePath);
         rows.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         rows.Controls.Add(new Label { Text = "", AutoSize = false, Dock = DockStyle.Fill });
@@ -93,7 +95,8 @@ internal sealed class RestoreBackupDialog : Form
         var warning = new Label
         {
             Text = hasUnsavedChanges
-                ? "编辑器中有未保存的修改，恢复后这些修改会丢失。"
+                ? EditorStrings.T("编辑器中有未保存的修改，恢复后这些修改会丢失。",
+                    "The editor has unsaved changes; they will be lost after restoring.")
                 : "",
             AutoSize = true,
             MaximumSize = new Size(680, 0),
@@ -106,14 +109,14 @@ internal sealed class RestoreBackupDialog : Form
 
         var restore = new Button
         {
-            Text = "从备份恢复",
+            Text = EditorStrings.T("从备份恢复", "Restore from backup"),
             DialogResult = DialogResult.OK,
             AutoSize = true,
             Margin = new Padding(0)
         };
         var cancel = new Button
         {
-            Text = "取消",
+            Text = EditorStrings.T("取消", "Cancel"),
             DialogResult = DialogResult.Cancel,
             AutoSize = true,
             Margin = new Padding(8, 0, 0, 0)

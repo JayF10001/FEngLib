@@ -38,7 +38,7 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         this.projectPath = Path.GetFullPath(projectPath);
         this.info = info ?? throw new ArgumentNullException(nameof(info));
 
-        Text = "恢复工程资源";
+        Text = EditorStrings.T("恢复工程资源", "Recover project resources");
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -73,7 +73,7 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         var projectName = Path.GetFileName(projectPath);
         var sourceName = string.IsNullOrWhiteSpace(info.SourcePath)
-            ? "基线容器"
+            ? EditorStrings.T("基线容器", "Baseline container")
             : Path.GetFileName(info.SourcePath);
         var warningIcon = new PictureBox
         {
@@ -86,8 +86,9 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         var title = new Label
         {
             Text = string.IsNullOrWhiteSpace(info.SourcePath)
-                ? "找不到工程所需的基线容器"
-                : $"找不到工程所需的基线容器：{sourceName}",
+                ? EditorStrings.T("找不到工程所需的基线容器", "The baseline container this project requires cannot be found")
+                : string.Format(EditorStrings.T("找不到工程所需的基线容器：{0}",
+                    "The baseline container this project requires cannot be found: {0}"), sourceName),
             AutoSize = true,
             MaximumSize = new Size(LogicalToDeviceUnits(690), 0),
             Font = new Font(Font.FontFamily, 13f, FontStyle.Bold),
@@ -99,8 +100,11 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
 
         var body = new Label
         {
-            Text = $"工程 {projectName} 需要打开时记录的基线容器 {sourceName} 才能继续打开。\r\n" +
-                   "请重新定位该文件，或选择相同版本的备份。",
+            Text = string.Format(EditorStrings.T("工程 {0} 需要打开时记录的基线容器 {1} 才能继续打开。\r\n",
+                       "Project {0} cannot be opened without the baseline container {1} recorded in the project.\r\n"),
+                       projectName, sourceName) +
+                   EditorStrings.T("请重新定位该文件，或选择相同版本的备份。",
+                       "Locate that file again, or choose a backup of the same version."),
             AutoSize = true,
             MaximumSize = new Size(LogicalToDeviceUnits(690), 0),
             Margin = new Padding(0, 0, 0, 14)
@@ -128,14 +132,16 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         for (var row = 0; row < 4; row++) cardRows.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         cardRows.Controls.Add(new Label
         {
-            Text = string.IsNullOrWhiteSpace(info.SourcePath) ? "基线容器" : $"基线容器：{sourceName}",
+            Text = string.IsNullOrWhiteSpace(info.SourcePath)
+                ? EditorStrings.T("基线容器", "Baseline container")
+                : string.Format(EditorStrings.T("基线容器：{0}", "Baseline container: {0}"), sourceName),
             AutoSize = true,
             Font = new Font(Font.FontFamily, 10.5f, FontStyle.Bold),
             Margin = new Padding(0, 0, 0, 8)
         }, 0, 0);
         cardRows.Controls.Add(new Label
         {
-            Text = "记录位置",
+            Text = EditorStrings.T("记录位置", "Recorded location"),
             AutoSize = true,
             ForeColor = EditorTheme.Muted,
             Margin = new Padding(0, 0, 0, 2)
@@ -169,7 +175,8 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
 
         hintLabel = new Label
         {
-            Text = "选择后将自动检查文件是否匹配。恢复不会修改基线容器或当前工程。",
+            Text = EditorStrings.T("选择后将自动检查文件是否匹配。恢复不会修改基线容器或当前工程。",
+                "The file is checked automatically after selection. Recovery does not modify the baseline container or the current project."),
             AutoSize = true,
             MaximumSize = new Size(LogicalToDeviceUnits(690), 0),
             ForeColor = EditorTheme.Muted,
@@ -179,7 +186,7 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
 
         detailsLink = new LinkLabel
         {
-            Text = "▸ 详细信息",
+            Text = EditorStrings.T("▸ 详细信息", "▸ Details"),
             AutoSize = true,
             LinkBehavior = LinkBehavior.NeverUnderline,
             LinkColor = EditorTheme.Accent,
@@ -276,7 +283,7 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         };
         recheckButton = new Button
         {
-            Text = "重新检查",
+            Text = EditorStrings.T("重新检查", "Recheck"),
             AutoSize = true,
             Margin = new Padding(0)
         };
@@ -293,14 +300,14 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         };
         chooseButton = new Button
         {
-            Text = "选择容器文件…",
+            Text = EditorStrings.T("选择容器文件…", "Choose container file…"),
             AutoSize = true,
             Margin = new Padding(8, 0, 0, 0)
         };
         chooseButton.Click += async (_, _) => await ChooseFileAsync();
         cancelButton = new Button
         {
-            Text = "取消",
+            Text = EditorStrings.T("取消", "Cancel"),
             DialogResult = DialogResult.Cancel,
             AutoSize = true,
             Margin = new Padding(0)
@@ -318,7 +325,7 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         {
             if (!busy) return;
             e.Cancel = true;
-            progressLabel.Text = "正在校验文件，请稍候…";
+            progressLabel.Text = EditorStrings.T("正在校验文件，请稍候…", "Verifying the file, please wait…");
         };
         Shown += (_, _) => chooseButton.Focus();
 
@@ -339,19 +346,22 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
 
     private string DescribeSourceState()
     {
-        if (string.IsNullOrWhiteSpace(info.SourcePath)) return "记录位置无效。";
+        if (string.IsNullOrWhiteSpace(info.SourcePath)) return EditorStrings.T("记录位置无效。", "The recorded location is invalid.");
         try
         {
             var file = new FileInfo(info.SourcePath);
-            if (!file.Exists) return "记录位置不可用：文件不存在。";
+            if (!file.Exists) return EditorStrings.T("记录位置不可用：文件不存在。", "The recorded location is unavailable: the file does not exist.");
             if (file.Length != info.BaseLength)
-                return $"记录位置的文件大小与工程记录不一致（实际 {file.Length:N0} 字节，期望 {info.BaseLength:N0} 字节）。";
-            return "记录位置的文件仍在，但内容与工程记录不一致，或无法读取。";
+                return string.Format(EditorStrings.T("记录位置的文件大小与工程记录不一致（实际 {0:N0} 字节，期望 {1:N0} 字节）。",
+                    "The file at the recorded location has a different size than the project record (actual {0:N0} bytes, expected {1:N0} bytes)."),
+                    file.Length, info.BaseLength);
+            return EditorStrings.T("记录位置的文件仍在，但内容与工程记录不一致，或无法读取。",
+                "The file is still at the recorded location, but its contents do not match the project record, or it cannot be read.");
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
             ArgumentException or NotSupportedException)
         {
-            return "记录位置不可用：无法读取该文件。";
+            return EditorStrings.T("记录位置不可用：无法读取该文件。", "The recorded location is unavailable: the file cannot be read.");
         }
     }
 
@@ -359,38 +369,48 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         BaselineProbe selectedProbe = null, string selectedPath = null)
     {
         var text = new StringBuilder();
-        text.AppendLine($"工程路径        {projectPath}");
-        text.AppendLine($"工程版本        {info.Version}{(info.HasIndependentBaseline ? "（独立缓存基线）" : "（旧版工程，无独立缓存）")}");
-        text.AppendLine($"记录位置        {info.SourcePath}");
-        text.AppendLine($"基线容器名称    {Path.GetFileName(info.SourcePath)}");
-        text.AppendLine($"期望文件大小    {info.BaseLength:N0} 字节");
-        text.AppendLine($"期望 SHA256     {info.BaseSha256}");
+        text.AppendLine(string.Format(EditorStrings.T("工程路径        {0}", "Project path            {0}"), projectPath));
+        text.AppendLine(string.Format(EditorStrings.T("工程版本        {0}", "Project version         {0}"), info.Version) +
+                        (info.HasIndependentBaseline
+                            ? EditorStrings.T("（独立缓存基线）", " (independent cache baseline)")
+                            : EditorStrings.T("（旧版工程，无独立缓存）", " (legacy project, no independent cache)")));
+        text.AppendLine(string.Format(EditorStrings.T("记录位置        {0}", "Recorded location       {0}"), info.SourcePath));
+        text.AppendLine(string.Format(EditorStrings.T("基线容器名称    {0}", "Baseline container name {0}"), Path.GetFileName(info.SourcePath)));
+        text.AppendLine(string.Format(EditorStrings.T("期望文件大小    {0:N0} 字节", "Expected size           {0:N0} bytes"), info.BaseLength));
+        text.AppendLine(string.Format(EditorStrings.T("期望 SHA256     {0}", "Expected SHA256         {0}"), info.BaseSha256));
         try
         {
-            text.AppendLine($"标准缓存路径    {ProjectBaselineStore.CachePath(info.BaseSha256, Path.GetFileName(info.SourcePath))}");
+            text.AppendLine(string.Format(EditorStrings.T("标准缓存路径    {0}", "Cache path              {0}"),
+                ProjectBaselineStore.CachePath(info.BaseSha256, Path.GetFileName(info.SourcePath))));
         }
         catch (Exception)
         {
-            text.AppendLine("标准缓存路径    （工程记录无效）");
+            text.AppendLine(EditorStrings.T("标准缓存路径    （工程记录无效）", "Cache path              (project record is invalid)"));
         }
-        text.AppendLine($"工程内容        {info.Edits.Count} 个 FNG 修改、{info.Textures.Count} 个贴图覆盖、{info.TabCount} 个标签");
+        text.AppendLine(string.Format(EditorStrings.T("工程内容        {0} 个 FNG 修改、{1} 个贴图覆盖、{2} 个标签",
+            "Project contents        {0} FNG edits, {1} texture overrides, {2} tabs"),
+            info.Edits.Count, info.Textures.Count, info.TabCount));
         foreach (var edit in info.Edits.Take(8))
-            text.AppendLine($"  FNG 修改      {edit.PackageName}（0x{edit.Offset:X}）");
-        if (info.Edits.Count > 8) text.AppendLine($"  ……另有 {info.Edits.Count - 8} 个 FNG 修改");
+            text.AppendLine(string.Format(EditorStrings.T("  FNG 修改      {0}（0x{1:X}）", "  FNG edits             {0} (0x{1:X})"),
+                edit.PackageName, edit.Offset));
+        if (info.Edits.Count > 8) text.AppendLine(string.Format(EditorStrings.T("  ……另有 {0} 个 FNG 修改", "  …and {0} more FNG edits"), info.Edits.Count - 8));
         foreach (var texture in info.Textures.Take(8))
-            text.AppendLine($"  贴图覆盖      {texture.RequestName}（0x{texture.FngOffset:X}）· " +
+            text.AppendLine(string.Format(EditorStrings.T("  贴图覆盖      {0}（0x{1:X}）· ", "  Textures              {0} (0x{1:X}) · "),
+                            texture.RequestName, texture.FngOffset) +
                             (texture.InputKind == FEngLib.Assets.TextureInputKind.Dds
                                 ? $"DDS {texture.Format} · {texture.Width} × {texture.Height} · {texture.MipCount} mip"
                                 : $"PNG · {texture.Width} × {texture.Height}"));
-        if (info.Textures.Count > 8) text.AppendLine($"  ……另有 {info.Textures.Count - 8} 个贴图覆盖");
+        if (info.Textures.Count > 8) text.AppendLine(string.Format(EditorStrings.T("  ……另有 {0} 个贴图覆盖", "  …and {0} more texture overrides"), info.Textures.Count - 8));
         text.AppendLine();
-        text.AppendLine("检查结果");
-        text.AppendLine("  记录位置      " + (sourceProbe == null ? "尚未重新检查" : DescribeProbe(sourceProbe)));
-        text.AppendLine("  缓存          " + (cacheProbe == null ? "尚未重新检查" : DescribeProbe(cacheProbe)));
+        text.AppendLine(EditorStrings.T("检查结果", "Check results"));
+        text.AppendLine(string.Format(EditorStrings.T("  记录位置      {0}", "  Recorded location     {0}"),
+            sourceProbe == null ? EditorStrings.T("尚未重新检查", "Not rechecked yet") : DescribeProbe(sourceProbe)));
+        text.AppendLine(string.Format(EditorStrings.T("  缓存          {0}", "  Cache                 {0}"),
+            cacheProbe == null ? EditorStrings.T("尚未重新检查", "Not rechecked yet") : DescribeProbe(cacheProbe)));
         if (selectedProbe != null)
         {
-            text.AppendLine("  所选文件      " + DescribeProbe(selectedProbe));
-            if (!string.IsNullOrWhiteSpace(selectedPath)) text.AppendLine($"  所选路径      {selectedPath}");
+            text.AppendLine(string.Format(EditorStrings.T("  所选文件      {0}", "  Selected file         {0}"), DescribeProbe(selectedProbe)));
+            if (!string.IsNullOrWhiteSpace(selectedPath)) text.AppendLine(string.Format(EditorStrings.T("  所选路径      {0}", "  Selected path         {0}"), selectedPath));
         }
         return text.ToString();
     }
@@ -398,19 +418,23 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
     private static string DescribeProbe(BaselineProbe probe)
     {
         if (probe == null) return "—";
-        var actual = probe.ActualLength.HasValue ? $"{probe.ActualLength.Value:N0} 字节" : "—";
+        var actual = probe.ActualLength.HasValue
+            ? string.Format(EditorStrings.T("{0:N0} 字节", "{0:N0} bytes"), probe.ActualLength.Value)
+            : "—";
         var sha = string.IsNullOrWhiteSpace(probe.ActualSha256) ? "—" : probe.ActualSha256;
-        return $"{DescribeStatus(probe.Status)}：{probe.Detail} 实际大小 {actual}；实际 SHA256 {sha}";
+        return string.Format(EditorStrings.T("{0}：{1} 实际大小 {2}；实际 SHA256 {3}",
+            "{0}: {1} Actual size {2}; actual SHA256 {3}"),
+            DescribeStatus(probe.Status), probe.Detail, actual, sha);
     }
 
     private static string DescribeStatus(BaselineProbeStatus status) => status switch
     {
-        BaselineProbeStatus.Match => "匹配",
-        BaselineProbeStatus.Missing => "文件不存在",
-        BaselineProbeStatus.LengthMismatch => "大小不符",
-        BaselineProbeStatus.Sha256Mismatch => "SHA256 不符",
-        BaselineProbeStatus.Unreadable => "无法读取",
-        BaselineProbeStatus.InvalidPath => "路径无效",
+        BaselineProbeStatus.Match => EditorStrings.T("匹配", "Match"),
+        BaselineProbeStatus.Missing => EditorStrings.T("文件不存在", "File missing"),
+        BaselineProbeStatus.LengthMismatch => EditorStrings.T("大小不符", "Size mismatch"),
+        BaselineProbeStatus.Sha256Mismatch => EditorStrings.T("SHA256 不符", "SHA256 mismatch"),
+        BaselineProbeStatus.Unreadable => EditorStrings.T("无法读取", "Unreadable"),
+        BaselineProbeStatus.InvalidPath => EditorStrings.T("路径无效", "Invalid path"),
         _ => status.ToString()
     };
 
@@ -418,7 +442,9 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
     {
         detailsExpanded = !detailsExpanded;
         detailsPanel.Visible = detailsExpanded;
-        detailsLink.Text = detailsExpanded ? "▾ 详细信息" : "▸ 详细信息";
+        detailsLink.Text = detailsExpanded
+            ? EditorStrings.T("▾ 详细信息", "▾ Details")
+            : EditorStrings.T("▸ 详细信息", "▸ Details");
         var desired = collapsedHeight + (detailsExpanded ? LogicalToDeviceUnits(178) : 0);
         var working = Screen.FromControl(this).WorkingArea.Height;
         ClientSize = new Size(ClientSize.Width, Math.Min(desired, working - LogicalToDeviceUnits(60)));
@@ -428,7 +454,7 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
     private async Task RecheckAsync()
     {
         if (busy) return;
-        SetBusy(true, "正在重新检查记录位置和缓存…");
+        SetBusy(true, EditorStrings.T("正在重新检查记录位置和缓存…", "Rechecking the recorded location and cache…"));
         try
         {
             var sourceProbe = await Task.Run(() =>
@@ -455,12 +481,14 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
 
             reasonLabel.Text = "ⓘ " + DescribeSourceState();
             UpdateDetails(sourceProbe, cacheProbe);
-            ShowError("仍未找到与工程记录一致的文件。请重新连接记录位置，或选择相同版本的备份。");
+            ShowError(EditorStrings.T("仍未找到与工程记录一致的文件。请重新连接记录位置，或选择相同版本的备份。",
+                "No file matching the project record was found. Reconnect the recorded location, or choose a backup of the same version."));
             SetBusy(false);
         }
         catch (Exception)
         {
-            ShowError("重新检查失败。请稍后重试，或直接选择容器文件。");
+            ShowError(EditorStrings.T("重新检查失败。请稍后重试，或直接选择容器文件。",
+                "The recheck failed. Try again later, or choose the container file directly."));
             SetBusy(false);
         }
     }
@@ -470,8 +498,9 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         if (busy) return;
         using var dialog = new OpenFileDialog
         {
-            Title = "选择基线容器",
-            Filter = "容器文件 (*.lzc;*.bun;*.bin)|*.lzc;*.bun;*.bin|所有文件 (*.*)|*.*",
+            Title = EditorStrings.T("选择基线容器", "Choose baseline container"),
+            Filter = EditorStrings.T("容器文件 (*.lzc;*.bun;*.bin)|*.lzc;*.bun;*.bin|所有文件 (*.*)|*.*",
+                "Container files (*.lzc;*.bun;*.bin)|*.lzc;*.bun;*.bin|All files (*.*)|*.*"),
             CheckFileExists = true,
             Multiselect = false
         };
@@ -491,7 +520,7 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
 
     private async Task VerifyAndRecoverAsync(string path)
     {
-        SetBusy(true, "正在检查文件大小和 SHA256…");
+        SetBusy(true, EditorStrings.T("正在检查文件大小和 SHA256…", "Checking file size and SHA256…"));
         BaselineProbe probe;
         try
         {
@@ -499,7 +528,7 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         }
         catch (Exception)
         {
-            ShowError("无法检查所选文件。请重试或选择其他文件。");
+            ShowError(EditorStrings.T("无法检查所选文件。请重试或选择其他文件。", "The selected file cannot be checked. Try again or choose another file."));
             SetBusy(false);
             return;
         }
@@ -518,7 +547,7 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
     {
         try
         {
-            SetBusy(true, "正在创建基线缓存并验证…");
+            SetBusy(true, EditorStrings.T("正在创建基线缓存并验证…", "Creating and verifying the baseline cache…"));
             var cachePath = await Task.Run(() =>
                 ProjectBaselineStore.Ensure(path, info.BaseLength, info.BaseSha256,
                     Path.GetFileName(info.SourcePath)));
@@ -532,8 +561,9 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         }
         catch (Exception)
         {
-            ShowError("无法创建基线缓存。请检查本机缓存目录的写入权限和磁盘空间后重试。" +
-                      " 基线容器和工程都没有被修改。");
+            ShowError(EditorStrings.T("无法创建基线缓存。请检查本机缓存目录的写入权限和磁盘空间后重试。",
+                    "The baseline cache cannot be created. Check write permission and free space in the local cache directory, then try again.") +
+                EditorStrings.T(" 基线容器和工程都没有被修改。", " Neither the baseline container nor the project was modified."));
             SetBusy(false);
         }
     }
@@ -559,7 +589,7 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
         cancelButton.Enabled = !value;
         progress.Visible = value;
         progressLabel.Visible = value;
-        progressLabel.Text = value ? message ?? "正在处理…" : "";
+        progressLabel.Text = value ? message ?? EditorStrings.T("正在处理…", "Working…") : "";
         if (value) errorLabel.Visible = false;
         Cursor = value ? Cursors.WaitCursor : Cursors.Default;
         UseWaitCursor = value;
@@ -567,13 +597,16 @@ internal sealed class ProjectBaselineRecoveryDialog : Form
 
     private string DescribeMismatch(BaselineProbe probe) => probe.Status switch
     {
-        BaselineProbeStatus.Missing => "所选文件不存在。",
+        BaselineProbeStatus.Missing => EditorStrings.T("所选文件不存在。", "The selected file does not exist."),
         BaselineProbeStatus.LengthMismatch =>
-            $"所选文件大小不符：实际 {probe.ActualLength ?? 0:N0} 字节，期望 {info.BaseLength:N0} 字节。请选择正确版本的容器。",
+            string.Format(EditorStrings.T("所选文件大小不符：实际 {0:N0} 字节，期望 {1:N0} 字节。请选择正确版本的容器。",
+                "The selected file has the wrong size: actual {0:N0} bytes, expected {1:N0} bytes. Choose the correct version of the container."),
+                probe.ActualLength ?? 0, info.BaseLength),
         BaselineProbeStatus.Sha256Mismatch =>
-            "所选文件的内容与工程记录不一致（SHA256 不同）。请选择与工程记录完全一致的基线容器。",
-        BaselineProbeStatus.Unreadable => "无法读取所选文件：" + probe.Detail,
-        BaselineProbeStatus.InvalidPath => "所选路径无效。",
-        _ => "所选文件与工程记录不一致。"
+            EditorStrings.T("所选文件的内容与工程记录不一致（SHA256 不同）。请选择与工程记录完全一致的基线容器。",
+                "The selected file's contents do not match the project record (SHA256 differs). Choose the baseline container that exactly matches the project record."),
+        BaselineProbeStatus.Unreadable => EditorStrings.T("无法读取所选文件：", "Cannot read the selected file: ") + probe.Detail,
+        BaselineProbeStatus.InvalidPath => EditorStrings.T("所选路径无效。", "The selected path is invalid."),
+        _ => EditorStrings.T("所选文件与工程记录不一致。", "The selected file does not match the project record.")
     };
 }

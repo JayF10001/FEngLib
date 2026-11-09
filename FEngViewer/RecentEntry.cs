@@ -23,8 +23,8 @@ internal sealed record RecentEntry(RecentEntryKind Kind, string Path, DateTimeOf
 
     public string KindLabel => Kind switch
     {
-        RecentEntryKind.Project => "工程",
-        RecentEntryKind.Container => "容器",
+        RecentEntryKind.Project => EditorStrings.T("工程","Project"),
+        RecentEntryKind.Container => EditorStrings.T("容器","Container"),
         _ => "FNG",
     };
 

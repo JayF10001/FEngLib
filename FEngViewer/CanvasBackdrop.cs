@@ -26,8 +26,8 @@ internal static class CanvasBackdrop
 
     public static string DisplayName(WorkspaceBackdrop backdrop) => backdrop switch
     {
-        WorkspaceBackdrop.Black => "黑色",
-        WorkspaceBackdrop.Checkerboard => "棋盘格",
-        _ => "深灰"
+        WorkspaceBackdrop.Black => EditorStrings.T("黑色","Black"),
+        WorkspaceBackdrop.Checkerboard => EditorStrings.T("棋盘格","Checkerboard"),
+        _ => EditorStrings.T("深灰","Deep grey")
     };
 }

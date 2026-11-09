@@ -10,6 +10,8 @@
     <ItemGroup>
         <Compile Include="..\FEngViewer\DocumentWorkspace.cs" Link="ViewerState\DocumentWorkspace.cs" />
         <Compile Include="..\FEngViewer\WorkspaceDocument.cs" Link="ViewerState\WorkspaceDocument.cs" />
+        <Compile Include="..\FEngViewer\EditorLanguage.cs" Link="ViewerState\EditorLanguage.cs" />
+        <Compile Include="..\FEngViewer\EditorStrings.cs" Link="ViewerState\EditorStrings.cs" />
         <Compile Include="..\FEngViewer\ProjectTextureOverrideSource.cs" Link="ViewerState\ProjectTextureOverrideSource.cs" />
         <ProjectReference Include="..\FEngLib\FEngLib.csproj"/>
         <ProjectReference Include="..\FEngRender\FEngRender.csproj"/>

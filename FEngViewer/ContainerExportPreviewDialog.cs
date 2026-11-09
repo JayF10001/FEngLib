@@ -32,7 +32,9 @@ internal sealed class ContainerExportPreviewDialog : Form
         this.plan = plan ?? throw new ArgumentNullException(nameof(plan));
         var executable = plan.IsExecutable;
 
-        Text = executable ? "导出容器" : "导出容器 — 存在阻断项";
+        Text = executable
+            ? EditorStrings.T("导出容器", "Export container")
+            : EditorStrings.T("导出容器 — 存在阻断项", "Export container — blocking issues present");
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -91,7 +93,9 @@ internal sealed class ContainerExportPreviewDialog : Form
         header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         header.Controls.Add(new Label
         {
-            Text = executable ? "确认导出内容" : "导出被阻断",
+            Text = executable
+                ? EditorStrings.T("确认导出内容", "Confirm export contents")
+                : EditorStrings.T("导出被阻断", "Export blocked"),
             AutoSize = true,
             Font = new Font(Font.FontFamily, 15f, FontStyle.Bold),
             Margin = new Padding(0, 0, 0, 4)
@@ -99,8 +103,10 @@ internal sealed class ContainerExportPreviewDialog : Form
         header.Controls.Add(new Label
         {
             Text = executable
-                ? "请检查输出位置和资源修改内容，确认后生成容器文件。"
-                : "请先处理以下阻断项；技术详细信息中保留了完整检查结果。",
+                ? EditorStrings.T("请检查输出位置和资源修改内容，确认后生成容器文件。",
+                    "Review the output location and resource changes, then create the container file.")
+                : EditorStrings.T("请先处理以下阻断项；技术详细信息中保留了完整检查结果。",
+                    "Resolve the following blocking issues first; the full check results are kept under technical details."),
             AutoSize = true,
             ForeColor = EditorTheme.Muted,
             Margin = new Padding(0, 0, 0, 0)
@@ -121,7 +127,7 @@ internal sealed class ContainerExportPreviewDialog : Form
         outputSection.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         outputSection.Controls.Add(new Label
         {
-            Text = "输出文件",
+            Text = EditorStrings.T("输出文件", "Output file"),
             AutoSize = true,
             ForeColor = EditorTheme.Muted,
             Margin = new Padding(0, 0, 0, 4)
@@ -162,7 +168,7 @@ internal sealed class ContainerExportPreviewDialog : Form
         };
         var copyPath = new Button
         {
-            Text = "复制路径",
+            Text = EditorStrings.T("复制路径", "Copy path"),
             AutoSize = true,
             Margin = new Padding(0, 0, 0, 0)
         };
@@ -183,7 +189,8 @@ internal sealed class ContainerExportPreviewDialog : Form
         outputRows.SetColumnSpan(directory, 2);
         var outputHint = new Label
         {
-            Text = "ⓘ 将生成容器副本，不会修改游戏目录或基线容器。",
+            Text = EditorStrings.T("ⓘ 将生成容器副本，不会修改游戏目录或基线容器。",
+                "ⓘ A container copy will be created; the game directory and baseline container are not modified."),
             AutoSize = true,
             ForeColor = EditorTheme.Muted,
             Margin = new Padding(0, 0, 0, 0)
@@ -208,7 +215,7 @@ internal sealed class ContainerExportPreviewDialog : Form
         overviewSection.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         overviewSection.Controls.Add(new Label
         {
-            Text = "修改概览",
+            Text = EditorStrings.T("修改概览", "Modification overview"),
             AutoSize = true,
             ForeColor = EditorTheme.Muted,
             Margin = new Padding(0, 0, 0, 4)
@@ -226,11 +233,13 @@ internal sealed class ContainerExportPreviewDialog : Form
         cards.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         var fngCount = plan.FngPlan?.Items.Count ?? 0;
         var textureCaption = plan.DdsTextureCount == 0
-            ? "贴图替换"
+            ? EditorStrings.T("贴图替换", "Texture replacements")
             : plan.PngTextureCount == 0
-                ? $"贴图替换（DDS {plan.DdsTextureCount}）"
-                : $"贴图替换（DDS {plan.DdsTextureCount} / PNG {plan.PngTextureCount}）";
-        cards.Controls.Add(BuildCountCard(fngCount, "FNG 修改", new Padding(0, 0, 8, 0)), 0, 0);
+                ? string.Format(EditorStrings.T("贴图替换（DDS {0}）", "Texture replacements (DDS {0})"),
+                    plan.DdsTextureCount)
+                : string.Format(EditorStrings.T("贴图替换（DDS {0} / PNG {1}）", "Texture replacements (DDS {0} / PNG {1})"),
+                    plan.DdsTextureCount, plan.PngTextureCount);
+        cards.Controls.Add(BuildCountCard(fngCount, EditorStrings.T("FNG 修改", "FNG modifications"), new Padding(0, 0, 8, 0)), 0, 0);
         cards.Controls.Add(BuildCountCard(plan.Textures.Count, textureCaption, new Padding(8, 0, 0, 0)), 1, 0);
         overviewSection.Controls.Add(cards, 0, 1);
         root.Controls.Add(overviewSection, 0, 2);
@@ -248,14 +257,14 @@ internal sealed class ContainerExportPreviewDialog : Form
         detailHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         detailHeader.Controls.Add(new Label
         {
-            Text = "修改明细",
+            Text = EditorStrings.T("修改明细", "Modification details"),
             AutoSize = true,
             ForeColor = EditorTheme.Muted,
             Margin = new Padding(0, 0, 0, 0)
         }, 0, 0);
         detailCountLabel = new Label
         {
-            Text = $"共 {fngCount + plan.Textures.Count} 项",
+            Text = string.Format(EditorStrings.T("共 {0} 项", "{0} items total"), fngCount + plan.Textures.Count),
             AutoSize = true,
             ForeColor = EditorTheme.Muted,
             TextAlign = ContentAlignment.MiddleRight,
@@ -277,9 +286,9 @@ internal sealed class ContainerExportPreviewDialog : Form
             MinimumSize = new Size(0, LogicalToDeviceUnits(96)),
             Margin = new Padding(0, 0, 0, 8)
         };
-        detailList.Columns.Add("名称", LogicalToDeviceUnits(280));
-        detailList.Columns.Add("修改类型", LogicalToDeviceUnits(120));
-        detailList.Columns.Add("大小 / 信息", LogicalToDeviceUnits(240));
+        detailList.Columns.Add(EditorStrings.T("名称", "Name"), LogicalToDeviceUnits(280));
+        detailList.Columns.Add(EditorStrings.T("修改类型", "Change type"), LogicalToDeviceUnits(120));
+        detailList.Columns.Add(EditorStrings.T("大小 / 信息", "Size / info"), LogicalToDeviceUnits(240));
         AddDetailRows();
         root.Controls.Add(detailList, 0, 4);
 
@@ -294,7 +303,7 @@ internal sealed class ContainerExportPreviewDialog : Form
 
         technicalLink = new LinkLabel
         {
-            Text = "▸ 技术详细信息",
+            Text = EditorStrings.T("▸ 技术详细信息", "▸ Technical details"),
             AutoSize = true,
             LinkBehavior = LinkBehavior.NeverUnderline,
             LinkColor = EditorTheme.Accent,
@@ -333,7 +342,7 @@ internal sealed class ContainerExportPreviewDialog : Form
         };
         exportButton = new Button
         {
-            Text = "导出容器",
+            Text = EditorStrings.T("导出容器", "Export container"),
             AutoSize = true,
             Enabled = executable,
             DialogResult = DialogResult.OK,
@@ -341,7 +350,7 @@ internal sealed class ContainerExportPreviewDialog : Form
         };
         cancelButton = new Button
         {
-            Text = "取消",
+            Text = EditorStrings.T("取消", "Cancel"),
             AutoSize = true,
             DialogResult = DialogResult.Cancel,
             Margin = new Padding(0)
@@ -424,10 +433,16 @@ internal sealed class ContainerExportPreviewDialog : Form
                     ? $"FNG 0x{item.BlockOffset:X}"
                     : item.PackageName);
                 row.SubItems.Add(item.IsRunnable
-                    ? plan.FngPlan.RebuildWithBinary ? "Binary 重建" : "等长替换"
-                    : "FNG 阻断");
-                row.SubItems.Add($"{item.StoredLength:N0} 字节 · 块 0x{item.BlockOffset:X}");
-                row.ToolTipText = $"块 0x{item.BlockOffset:X} · {item.StoredLength:N0} 字节";
+                    ? plan.FngPlan.RebuildWithBinary
+                        ? EditorStrings.T("Binary 重建", "Binary rebuild")
+                        : EditorStrings.T("等长替换", "Same-length replacement")
+                    : EditorStrings.T("FNG 阻断", "FNG blocked"));
+                row.SubItems.Add(string.Format(
+                    EditorStrings.T("{0:N0} 字节 · 块 0x{1:X}", "{0:N0} bytes · block 0x{1:X}"),
+                    item.StoredLength, item.BlockOffset));
+                row.ToolTipText = string.Format(
+                    EditorStrings.T("块 0x{0:X} · {1:N0} 字节", "Block 0x{0:X} · {1:N0} bytes"),
+                    item.BlockOffset, item.StoredLength);
                 detailList.Items.Add(row);
             }
         }
@@ -437,10 +452,17 @@ internal sealed class ContainerExportPreviewDialog : Form
                 ? texture.RequestId.ToString("X8")
                 : texture.RequestName;
             var row = new ListViewItem(name);
-            row.SubItems.Add(texture.IsDds ? "DDS 贴图" : "PNG 贴图");
             row.SubItems.Add(texture.IsDds
-                ? $"DDS {texture.Format} · {texture.Width} × {texture.Height} · {texture.MipCount} mip · {texture.StoredLength:N0} 字节"
-                : $"{texture.Width} × {texture.Height} · {texture.StoredLength:N0} 字节");
+                ? EditorStrings.T("DDS 贴图", "DDS texture")
+                : EditorStrings.T("PNG 贴图", "PNG texture"));
+            row.SubItems.Add(texture.IsDds
+                ? string.Format(
+                    EditorStrings.T("DDS {0} · {1} × {2} · {3} mip · {4:N0} 字节",
+                        "DDS {0} · {1} × {2} · {3} mip · {4:N0} bytes"),
+                    texture.Format, texture.Width, texture.Height, texture.MipCount, texture.StoredLength)
+                : string.Format(
+                    EditorStrings.T("{0} × {1} · {2:N0} 字节", "{0} × {1} · {2:N0} bytes"),
+                    texture.Width, texture.Height, texture.StoredLength));
             row.ToolTipText = $"{texture.TargetTpkName} / {texture.TargetTextureName} · {texture.TargetCompression}";
             detailList.Items.Add(row);
         }
@@ -450,7 +472,9 @@ internal sealed class ContainerExportPreviewDialog : Form
     {
         technicalExpanded = !technicalExpanded;
         technicalPanel.Visible = technicalExpanded;
-        technicalLink.Text = technicalExpanded ? "▾ 技术详细信息" : "▸ 技术详细信息";
+        technicalLink.Text = technicalExpanded
+            ? EditorStrings.T("▾ 技术详细信息", "▾ Technical details")
+            : EditorStrings.T("▸ 技术详细信息", "▸ Technical details");
         if (technicalExpanded)
         {
             var width = Math.Max(LogicalToDeviceUnits(200),
@@ -488,9 +512,13 @@ internal sealed class ContainerExportPreviewDialog : Form
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
             warningLabel.Text = blockers.Length == 0
-                ? "无法导出：计划中存在未处理的阻断项。"
-                : "无法导出：" + string.Join("；", blockers.Take(3)) +
-                  (blockers.Length > 3 ? "；更多信息见技术详细信息。" : "");
+                ? EditorStrings.T("无法导出：计划中存在未处理的阻断项。",
+                    "Cannot export: the plan contains unresolved blocking issues.")
+                : EditorStrings.T("无法导出：", "Cannot export: ") +
+                  string.Join(EditorStrings.T("；", "; "), blockers.Take(3)) +
+                  (blockers.Length > 3
+                      ? EditorStrings.T("；更多信息见技术详细信息。", "; see technical details for more information.")
+                      : "");
             warningLabel.ForeColor = Color.Firebrick;
             warningLabel.Visible = true;
             exportButton.Enabled = false;
@@ -500,10 +528,14 @@ internal sealed class ContainerExportPreviewDialog : Form
         if (plan.Skipped.Count > 0)
         {
             var names = plan.Skipped.Take(3).Select(item => item.Name).ToArray();
-            warningLabel.Text = $"有 {plan.Skipped.Count} 个贴图未包含在本次导出中：" +
-                                string.Join("、", names) +
-                                (plan.Skipped.Count > 3 ? " 等" : "") +
-                                "。完整原因见技术详细信息。";
+            warningLabel.Text = string.Format(
+                                    EditorStrings.T("有 {0} 个贴图未包含在本次导出中：",
+                                        "{0} textures were not included in this export: "),
+                                    plan.Skipped.Count) +
+                                string.Join(EditorStrings.T("、", ", "), names) +
+                                (plan.Skipped.Count > 3 ? EditorStrings.T(" 等", " and others") : "") +
+                                EditorStrings.T("。完整原因见技术详细信息。",
+                                    ". See technical details for the full reasons.");
             warningLabel.ForeColor = Color.FromArgb(180, 90, 0);
             warningLabel.Visible = true;
         }
@@ -521,7 +553,8 @@ internal sealed class ContainerExportPreviewDialog : Form
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, "复制输出路径失败：" + error.Message, "导出容器",
+            MessageBox.Show(this, EditorStrings.T("复制输出路径失败：", "Failed to copy the output path: ") + error.Message,
+                EditorStrings.T("导出容器", "Export container"),
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
@@ -562,31 +595,32 @@ internal sealed class ContainerExportPreviewDialog : Form
             content.Controls.Add(table, 0, rowIndex++);
         }
 
-        AddGroup("输出信息", table =>
+        AddGroup(EditorStrings.T("输出信息", "Output information"), table =>
         {
-            AddTechnicalRow(table, "输出文件", Path.GetFileName(plan.OutputPath));
-            AddTechnicalRow(table, "输出目录", Path.GetDirectoryName(plan.OutputPath), copy: true, mono: true);
+            AddTechnicalRow(table, EditorStrings.T("输出文件", "Output file"), Path.GetFileName(plan.OutputPath));
+            AddTechnicalRow(table, EditorStrings.T("输出目录", "Output directory"), Path.GetDirectoryName(plan.OutputPath), copy: true, mono: true);
         });
 
-        AddGroup("基线信息", table =>
+        AddGroup(EditorStrings.T("基线信息", "Baseline information"), table =>
         {
-            AddTechnicalRow(table, "基线容器", Path.GetFileName(plan.SourcePath));
-            AddTechnicalRow(table, "基线路径", plan.SourcePath, copy: true, mono: true);
-            AddTechnicalRow(table, "基线大小", $"{plan.SourceLength:N0} 字节");
+            AddTechnicalRow(table, EditorStrings.T("基线容器", "Baseline container"), Path.GetFileName(plan.SourcePath));
+            AddTechnicalRow(table, EditorStrings.T("基线路径", "Baseline path"), plan.SourcePath, copy: true, mono: true);
+            AddTechnicalRow(table, EditorStrings.T("基线大小", "Baseline size"),
+                string.Format(EditorStrings.T("{0:N0} 字节", "{0:N0} bytes"), plan.SourceLength));
             AddTechnicalRow(table, "SHA256", plan.SourceSha256, copy: true, mono: true);
         });
 
         if (!string.IsNullOrWhiteSpace(plan.FngPlan?.BackupPath) ||
             !string.IsNullOrWhiteSpace(plan.LedgerDirectory))
         {
-            AddGroup("备份与写回", table =>
+            AddGroup(EditorStrings.T("备份与写回", "Backup and write-back"), table =>
             {
                 if (!string.IsNullOrWhiteSpace(plan.FngPlan?.BackupPath))
-                    AddTechnicalRow(table, "FNG 阶段备份", plan.FngPlan.BackupPath, copy: true, mono: true);
+                    AddTechnicalRow(table, EditorStrings.T("FNG 阶段备份", "FNG stage backup"), plan.FngPlan.BackupPath, copy: true, mono: true);
                 if (!string.IsNullOrWhiteSpace(plan.LedgerDirectory))
                 {
-                    AddTechnicalRow(table, "写回账本", plan.LedgerDirectory, copy: true, mono: true);
-                    AddTechnicalRow(table, "写回版本", Path.GetFileName(plan.LedgerDirectory));
+                    AddTechnicalRow(table, EditorStrings.T("写回账本", "Write-back ledger"), plan.LedgerDirectory, copy: true, mono: true);
+                    AddTechnicalRow(table, EditorStrings.T("写回版本", "Write-back version"), Path.GetFileName(plan.LedgerDirectory));
                 }
             });
         }
@@ -594,7 +628,7 @@ internal sealed class ContainerExportPreviewDialog : Form
         var hasModificationDetails = (plan.FngPlan?.Items.Count ?? 0) > 0 || plan.Textures.Count > 0;
         if (hasModificationDetails)
         {
-            AddGroup("修改技术信息", table =>
+            AddGroup(EditorStrings.T("修改技术信息", "Technical modification details"), table =>
             {
                 if (plan.FngPlan != null)
                 {
@@ -603,13 +637,16 @@ internal sealed class ContainerExportPreviewDialog : Form
                         var name = string.IsNullOrWhiteSpace(item.PackageName)
                             ? $"FNG 0x{item.BlockOffset:X}"
                             : item.PackageName;
-                        AddTechnicalRow(table, name + " 替换摘要", item.ReplacementSha256, copy: true, mono: true);
-                        AddTechnicalRow(table, name + " 块内摘要", item.CurrentBlockSha256, copy: true, mono: true);
-                        AddTechnicalRow(table, name + " 写入方式",
-                            $"{(plan.FngPlan.RebuildWithBinary ? "Binary 重建" : "等长替换")} · " +
-                            $"{item.StoredLength:N0} → {item.ReplacementStoredLength:N0} 字节");
+                        AddTechnicalRow(table, name + EditorStrings.T(" 替换摘要", " replacement digest"), item.ReplacementSha256, copy: true, mono: true);
+                        AddTechnicalRow(table, name + EditorStrings.T(" 块内摘要", " in-block digest"), item.CurrentBlockSha256, copy: true, mono: true);
+                        AddTechnicalRow(table, name + EditorStrings.T(" 写入方式", " write method"),
+                            (plan.FngPlan.RebuildWithBinary
+                                ? EditorStrings.T("Binary 重建", "Binary rebuild")
+                                : EditorStrings.T("等长替换", "Same-length replacement")) + " · " +
+                            string.Format(EditorStrings.T("{0:N0} → {1:N0} 字节", "{0:N0} → {1:N0} bytes"),
+                                item.StoredLength, item.ReplacementStoredLength));
                         foreach (var blocker in item.Blockers)
-                            AddTechnicalRow(table, name + " 阻断", blocker);
+                            AddTechnicalRow(table, name + EditorStrings.T(" 阻断", " blocker"), blocker);
                     }
                 }
                 foreach (var texture in plan.Textures)
@@ -617,16 +654,18 @@ internal sealed class ContainerExportPreviewDialog : Form
                     var name = string.IsNullOrWhiteSpace(texture.RequestName)
                         ? texture.RequestId.ToString("X8")
                         : texture.RequestName;
-                    AddTechnicalRow(table, name + " 覆盖类型",
-                        texture.IsDds ? "DDS（原始字节，不重新编码）" : "PNG");
-                    AddTechnicalRow(table, name + " 格式",
+                    AddTechnicalRow(table, name + EditorStrings.T(" 覆盖类型", " override type"),
+                        texture.IsDds
+                            ? EditorStrings.T("DDS（原始字节，不重新编码）", "DDS (raw bytes, not re-encoded)")
+                            : "PNG");
+                    AddTechnicalRow(table, name + EditorStrings.T(" 格式", " format"),
                         texture.IsDds ? "DDS " + texture.Format : "PNG");
-                    AddTechnicalRow(table, name + " 尺寸",
+                    AddTechnicalRow(table, name + EditorStrings.T(" 尺寸", " size"),
                         $"{texture.Width} × {texture.Height}" +
                         (texture.IsDds ? $" · {texture.MipCount} mip" : ""));
-                    AddTechnicalRow(table, name + " 目标",
+                    AddTechnicalRow(table, name + EditorStrings.T(" 目标", " target"),
                         $"{texture.TargetTpkName} / {texture.TargetTextureName} · {texture.TargetCompression}");
-                    AddTechnicalRow(table, name + " 载荷 SHA256", texture.Sha256, copy: true, mono: true);
+                    AddTechnicalRow(table, name + EditorStrings.T(" 载荷 SHA256", " payload SHA256"), texture.Sha256, copy: true, mono: true);
                 }
             });
         }
@@ -635,17 +674,18 @@ internal sealed class ContainerExportPreviewDialog : Form
                              plan.FngPlan?.Blockers.Count > 0 || plan.Warnings.Count > 0;
         if (hasDiagnostics)
         {
-            AddGroup("未包含与警告", table =>
+            AddGroup(EditorStrings.T("未包含与警告", "Excluded and warnings"), table =>
             {
                 foreach (var skipped in plan.Skipped)
-                    AddTechnicalRow(table, "未包含", $"{skipped.Name}：{skipped.Reason}");
+                    AddTechnicalRow(table, EditorStrings.T("未包含", "Not included"),
+                        string.Format(EditorStrings.T("{0}：{1}", "{0}: {1}"), skipped.Name, skipped.Reason));
                 foreach (var blocker in plan.Blockers)
-                    AddTechnicalRow(table, "阻断", blocker, copy: true);
+                    AddTechnicalRow(table, EditorStrings.T("阻断", "Blocker"), blocker, copy: true);
                 if (plan.FngPlan != null)
                     foreach (var blocker in plan.FngPlan.Blockers)
-                        AddTechnicalRow(table, "FNG 阻断", blocker, copy: true);
+                        AddTechnicalRow(table, EditorStrings.T("FNG 阻断", "FNG blocker"), blocker, copy: true);
                 foreach (var warning in plan.Warnings)
-                    AddTechnicalRow(table, "警告", warning, copy: true);
+                    AddTechnicalRow(table, EditorStrings.T("警告", "Warning"), warning, copy: true);
             });
         }
 
@@ -706,7 +746,7 @@ internal sealed class ContainerExportPreviewDialog : Form
         {
             var button = new Button
             {
-                Text = "复制",
+                Text = EditorStrings.T("复制", "Copy"),
                 AutoSize = false,
                 Width = LogicalToDeviceUnits(58),
                 Height = LogicalToDeviceUnits(24),
@@ -745,7 +785,8 @@ internal sealed class ContainerExportPreviewDialog : Form
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, "复制失败：" + error.Message, "导出容器",
+            MessageBox.Show(this, EditorStrings.T("复制失败：", "Copy failed: ") + error.Message,
+                EditorStrings.T("导出容器", "Export container"),
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }

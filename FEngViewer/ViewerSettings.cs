@@ -14,6 +14,7 @@ internal sealed class ViewerLayoutState
     public string LeftMode { get; set; } = "tree";
     public bool SimpleTree { get; set; } = true;
     public bool DarkTheme { get; set; }
+    public string Language { get; set; } = "zh-CN";
     public string[] RecentProjects { get; set; } = Array.Empty<string>();
     public string[] RecentContainers { get; set; } = Array.Empty<string>();
     public string[] RecentFiles { get; set; } = Array.Empty<string>();
@@ -28,7 +29,7 @@ internal sealed class ViewerLayoutState
         RightCollapsed = RightCollapsed,
         PreviewAspect = PreviewAspect,
         LeftMode = LeftMode
-        ,SimpleTree = SimpleTree, DarkTheme = DarkTheme,
+        ,SimpleTree = SimpleTree, DarkTheme = DarkTheme, Language = Language,
         RecentProjects = RecentProjects ?? Array.Empty<string>(),
         RecentContainers = RecentContainers ?? Array.Empty<string>(),
         RecentFiles = RecentFiles ?? Array.Empty<string>(),
@@ -101,6 +102,7 @@ internal static class ViewerSettings
         result.RightWidth = Math.Clamp(result.RightWidth, MinRightWidth, clientWidth > 0 ? clientWidth : 4000);
         result.PreviewAspect = PreviewLayout.ModeName(PreviewLayout.ParseMode(result.PreviewAspect));
         result.LeftMode = string.Equals(result.LeftMode, "files", StringComparison.OrdinalIgnoreCase) ? "files" : "tree";
+        result.Language = EditorStrings.LanguageCode(EditorStrings.ParseLanguage(result.Language));
         if (clientWidth > 0) return Clamp(result, clientWidth);
         return result;
     }

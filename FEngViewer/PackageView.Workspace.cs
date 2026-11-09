@@ -116,7 +116,7 @@ public partial class PackageView
         };
         _workspace.SaveFinished += (_, save) => _writeBack.FinishSave(save);
         _writeBack.ConfirmVersionSwitch = message => MessageBox.Show(this, message,
-            "切换待写回版本", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+            EditorStrings.T("切换待写回版本","Switch pending write-back version"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
         _boldNodeFont = new Font(treeView1.Font, FontStyle.Bold);
 
         BuildShell();
@@ -134,7 +134,7 @@ public partial class PackageView
         {
             if ((_boundDocument ?? _workspace.Active) is { } document)
             {
-                document.History?.Commit("编辑高级属性");
+                document.History?.Commit(EditorStrings.T("编辑高级属性","Edit advanced properties"));
                 CurrentPackageWasModified(treeView1.SelectedNode?.Name);
             }
         };
@@ -186,10 +186,11 @@ public partial class PackageView
             DropDownStyle = ComboBoxStyle.DropDownList,
             Margin = new Padding(2, 0, 0, 0)
         };
-        _fileSortCombo.Items.AddRange(new object[] { "导入顺序", "按名称" });
+        _fileSortCombo.Items.AddRange(new object[] { EditorStrings.T("导入顺序","Import order"), EditorStrings.T("按名称","By name") });
         _fileSortCombo.SelectedIndex = 0;
         _fileSortCombo.SelectedIndexChanged += (_, _) =>
         {
+            if (_syncingLanguageChoice) return;
             if (_leftMode == WorkspaceLeftMode.Files) RebuildWorkspaceTree();
         };
         _fileExtras = new FlowLayoutPanel
@@ -394,43 +395,43 @@ public partial class PackageView
     {
         var items = FileMenuItem.DropDownItems;
         items.Clear();
-        items.Add(CreateMenuItem("打开 FNG…", Keys.Control | Keys.O, (_, _) => OpenFilesDialog()));
-        items.Add(CreateMenuItem("打开容器或工程…", Keys.None, OpenContainerMenuItem_Click));
-        items.Add(CreateMenuItem("加入 FNG 文件夹…", Keys.None, (_, _) => OpenFngFolder()));
-        _recentDocumentsMenu = new ToolStripMenuItem("最近打开(&R)") { Enabled = false };
+        items.Add(CreateMenuItem(EditorStrings.T("打开 FNG…","Open FNG…"), Keys.Control | Keys.O, (_, _) => OpenFilesDialog()));
+        items.Add(CreateMenuItem(EditorStrings.T("打开容器或工程…","Open container or project…"), Keys.None, OpenContainerMenuItem_Click));
+        items.Add(CreateMenuItem(EditorStrings.T("加入 FNG 文件夹…","Add FNG folder…"), Keys.None, (_, _) => OpenFngFolder()));
+        _recentDocumentsMenu = new ToolStripMenuItem(EditorStrings.T("最近打开(&R)","Recent(&R)")) { Enabled = false };
         items.Add(_recentDocumentsMenu);
         FileMenuItem.DropDownOpening += (_, _) => RefreshRecentDocumentsMenu();
         items.Add(new ToolStripSeparator());
-        _saveMenu = CreateMenuItem("保存", Keys.Control | Keys.S, (_, _) => SaveActiveDocument(false));
-        _saveAsMenu = CreateMenuItem("另存为…", Keys.Control | Keys.Shift | Keys.S, (_, _) => SaveActiveDocument(true));
-        _saveAllMenu = CreateMenuItem("全部保存", Keys.None, (_, _) => SaveAllModifiedDocuments());
+        _saveMenu = CreateMenuItem(EditorStrings.T("保存","Save"), Keys.Control | Keys.S, (_, _) => SaveActiveDocument(false));
+        _saveAsMenu = CreateMenuItem(EditorStrings.T("另存为…","Save as…"), Keys.Control | Keys.Shift | Keys.S, (_, _) => SaveActiveDocument(true));
+        _saveAllMenu = CreateMenuItem(EditorStrings.T("全部保存","Save all"), Keys.None, (_, _) => SaveAllModifiedDocuments());
         items.AddRange(new ToolStripItem[] { _saveMenu, _saveAsMenu, _saveAllMenu });
         items.Add(new ToolStripSeparator());
-        _exportFngMenu = CreateMenuItem("导出 FNG…", Keys.None, (_, _) => ExportFng(_workspace.Active));
+        _exportFngMenu = CreateMenuItem(EditorStrings.T("导出 FNG…","Export FNG…"), Keys.None, (_, _) => ExportFng(_workspace.Active));
         items.Add(_exportFngMenu);
-        _projectWriteBackMenu = CreateMenuItem("导出容器…", Keys.None, (_, _) => GenerateContainerCopy());
+        _projectWriteBackMenu = CreateMenuItem(EditorStrings.T("导出容器…","Export container…"), Keys.None, (_, _) => GenerateContainerCopy());
         items.Add(_projectWriteBackMenu);
         _exportGroupSeparator = new ToolStripSeparator();
         items.Add(_exportGroupSeparator);
-        items.Add(CreateMenuItem("重新加载", Keys.Control | Keys.Shift | Keys.R, (_, _) => ReloadActiveDocument()));
-        _restoreBackupMenu = CreateMenuItem("从备份恢复…", Keys.None, (_, _) => RestoreActiveBackup());
+        items.Add(CreateMenuItem(EditorStrings.T("重新加载","Reload"), Keys.Control | Keys.Shift | Keys.R, (_, _) => ReloadActiveDocument()));
+        _restoreBackupMenu = CreateMenuItem(EditorStrings.T("从备份恢复…","Restore from backup…"), Keys.None, (_, _) => RestoreActiveBackup());
         items.Add(_restoreBackupMenu);
         items.Add(new ToolStripSeparator());
-        items.Add(CreateMenuItem("关闭标签", Keys.Control | Keys.W, (_, _) => CloseActiveDocument()));
-        items.Add(CreateMenuItem("关闭全部标签", Keys.Control | Keys.Shift | Keys.W, (_, _) => CloseWorkspaceTabs()));
-        _closeContainerMenu = CreateMenuItem("关闭容器工程", Keys.None, (_, _) => LeaveContainerProject());
+        items.Add(CreateMenuItem(EditorStrings.T("关闭标签","Close tab"), Keys.Control | Keys.W, (_, _) => CloseActiveDocument()));
+        items.Add(CreateMenuItem(EditorStrings.T("关闭全部标签","Close all tabs"), Keys.Control | Keys.Shift | Keys.W, (_, _) => CloseWorkspaceTabs()));
+        _closeContainerMenu = CreateMenuItem(EditorStrings.T("关闭容器工程","Close container project"), Keys.None, (_, _) => LeaveContainerProject());
         items.Add(_closeContainerMenu);
         items.Add(new ToolStripSeparator());
-        items.Add(CreateMenuItem("退出", Keys.None, (_, _) => Close()));
+        items.Add(CreateMenuItem(EditorStrings.T("退出","Exit"), Keys.None, (_, _) => Close()));
 
-        _containerIndexMenu = CreateMenuItem("查看容器块索引…", Keys.None, (_, _) => ShowContainerBlockIndex());
-        _cleanupMenu = CreateMenuItem("清理名称并另存为…", Keys.None, CleanupAndSaveToolStripMenuItem_Click);
-        _toolsMenu = new ToolStripMenuItem("工具(&T)");
-        _toolsMenu.DropDownItems.Add(CreateMenuItem("配置 Binary 运行库…", Keys.None, (_, _) => ConfigureBinaryRuntime()));
+        _containerIndexMenu = CreateMenuItem(EditorStrings.T("查看容器块索引…","View container block index…"), Keys.None, (_, _) => ShowContainerBlockIndex());
+        _cleanupMenu = CreateMenuItem(EditorStrings.T("清理名称并另存为…","Cleanup names and save as…"), Keys.None, CleanupAndSaveToolStripMenuItem_Click);
+        _toolsMenu = new ToolStripMenuItem(EditorStrings.T("工具(&T)","&Tools"));
+        _toolsMenu.DropDownItems.Add(CreateMenuItem(EditorStrings.T("配置 Binary 运行库…","Configure Binary runtime…"), Keys.None, (_, _) => ConfigureBinaryRuntime()));
         _toolsMenu.DropDownItems.Add(new ToolStripSeparator());
         _toolsMenu.DropDownItems.Add(_cleanupMenu);
-        _toolsMenu.DropDownItems.Add(CreateMenuItem("旧版容器 FNG 提取…", Keys.None, OpenLegacyContainerMenuItem_Click));
-        _legacyWriteBackMenu = CreateMenuItem("写回容器副本…", Keys.None, (_, _) => WriteBackCurrentContainer());
+        _toolsMenu.DropDownItems.Add(CreateMenuItem(EditorStrings.T("旧版容器 FNG 提取…","Legacy container FNG extraction…"), Keys.None, OpenLegacyContainerMenuItem_Click));
+        _legacyWriteBackMenu = CreateMenuItem(EditorStrings.T("写回容器副本…","Write back container copy…"), Keys.None, (_, _) => WriteBackCurrentContainer());
         _toolsMenu.DropDownItems.Add(_legacyWriteBackMenu);
     }
 
@@ -444,14 +445,14 @@ public partial class PackageView
     private void BuildWorkspaceMenu()
     {
         _workspaceMenu = new ContextMenuStrip(components);
-        _workspaceMenu.Items.Add(new ToolStripMenuItem("打开") { Font = new Font(_workspaceTree.Font, FontStyle.Bold) });
-        _workspaceMenu.Items.Add(new ToolStripMenuItem("关闭文档标签"));
+        _workspaceMenu.Items.Add(new ToolStripMenuItem(EditorStrings.T("打开","Open")) { Font = new Font(_workspaceTree.Font, FontStyle.Bold) });
+        _workspaceMenu.Items.Add(new ToolStripMenuItem(EditorStrings.T("关闭文档标签","Close document tab")));
         _workspaceMenu.Items.Add(new ToolStripSeparator());
-        _workspaceMenu.Items.Add(new ToolStripMenuItem("在文件夹中显示"));
-        _workspaceMenu.Items.Add(new ToolStripMenuItem("查看来源信息"));
+        _workspaceMenu.Items.Add(new ToolStripMenuItem(EditorStrings.T("在文件夹中显示","Show in folder")));
+        _workspaceMenu.Items.Add(new ToolStripMenuItem(EditorStrings.T("查看来源信息","View source information")));
         _workspaceMenu.Items.Add(new ToolStripSeparator());
-        _workspaceMenu.Items.Add(new ToolStripMenuItem("从工作区移除"));
-        _workspaceMenu.Items.Add(new ToolStripMenuItem("刷新状态"));
+        _workspaceMenu.Items.Add(new ToolStripMenuItem(EditorStrings.T("从工作区移除","Remove from workspace")));
+        _workspaceMenu.Items.Add(new ToolStripMenuItem(EditorStrings.T("刷新状态","Refresh status")));
 
         _workspaceMenu.Items[0].Click += (_, _) => OpenWorkspaceFile(SelectedWorkspaceFile);
         _workspaceMenu.Items[1].Click += (_, _) =>
@@ -466,12 +467,13 @@ public partial class PackageView
             var file = SelectedWorkspaceFile;
             if (file == null || file.Project != null) return;
             if (_workspace.RemoveFile(file))
-                _workspace.StatusMessage = file.Caption + " 已从工作区移除（已打开的标签保持不变）";
+                _workspace.StatusMessage = file.Caption + EditorStrings.T(" 已从工作区移除（已打开的标签保持不变）"," was removed from the workspace (open tabs stay open)");
         };
         _workspaceMenu.Items[7].Click += (_, _) =>
         {
             var missing = _workspace.RefreshPresence();
-            _workspace.StatusMessage = missing == 0 ? "工作区文件均存在" : $"{missing} 个文件已缺失";
+            _workspace.StatusMessage = missing == 0 ? EditorStrings.T("工作区文件均存在","All workspace files are present") :
+                string.Format(EditorStrings.T("{0} 个文件已缺失","{0} files are missing"), missing);
         };
         _workspaceTree.ContextMenuStrip = _workspaceMenu;
         UpdateWorkspaceMenuState();
@@ -519,8 +521,8 @@ public partial class PackageView
         UpdateProjectPage();
         var active = _workspace.Active;
         _saveMenu.Enabled = _saveAsMenu.Enabled = _containerProject != null || active != null;
-        _saveMenu.Text = _containerProject != null ? "保存工程" : "保存";
-        _saveAsMenu.Text = _containerProject != null ? "工程另存为…" : "另存为…";
+        _saveMenu.Text = _containerProject != null ? EditorStrings.T("保存工程","Save project") : EditorStrings.T("保存","Save");
+        _saveAsMenu.Text = _containerProject != null ? EditorStrings.T("工程另存为…","Save project as…") : EditorStrings.T("另存为…","Save as…");
         _exportFngMenu.Visible = _containerProject != null;
         _exportFngMenu.Enabled = active?.Package != null;
         _cleanupMenu.Enabled = active != null && active.Project == null;
@@ -666,8 +668,8 @@ public partial class PackageView
         viewOutput.Render(null);
         SetLeftMode(WorkspaceLeftMode.Files);
         RestoreWorkspacePreview();
-        LblItemIndex.Text = "索引：00000";
-        LblChildsCount.Text = "子对象：00000";
+        LblItemIndex.Text = EditorStrings.T("索引：00000","Index: 00000");
+        LblChildsCount.Text = EditorStrings.T("子对象：00000","Children: 00000");
         RefreshWorkspaceState();
     }
 
@@ -786,7 +788,7 @@ public partial class PackageView
         if (entry == null) return;
         if (!File.Exists(entry.Path))
         {
-            MessageBox.Show(this, "文件不存在：\n\n" + entry.Path, "最近打开",
+            MessageBox.Show(this, EditorStrings.T("文件不存在：\n\n","The file does not exist:\n\n") + entry.Path, EditorStrings.T("最近打开","Recent"),
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             _recentEntries.Remove(entry);
             PersistRecentEntries();
@@ -883,12 +885,14 @@ public partial class PackageView
         var groups = _containerGroup == null ? _workspace?.Groups.Count ?? 0 : 1;
         var opened = _workspace?.DocumentCount ?? 0;
         TxtSearch.PlaceholderText = _leftMode == WorkspaceLeftMode.Files
-            ? $"搜索 FNG 文件（共 {count} 个）"
-            : "搜索节点（Enter 查找）";
+            ? string.Format(EditorStrings.T("搜索 FNG 文件（共 {0} 个）","Search FNG files ({0} total)"), count)
+            : EditorStrings.T("搜索节点（Enter 查找）","Search nodes (Enter to find)");
         if (_pageHeading != null)
             _pageHeading.Text = _leftMode == WorkspaceLeftMode.Files
-                ? $"工作区\n{groups} 个来源 · {count} 个文件 · 已打开 {opened} · 已修改 {_workspace?.DirtyCount ?? 0}"
-                : "对象树 · " + (_boundDocument?.CaptionName ?? "");
+                ? string.Format(EditorStrings.T("工作区\n{0} 个来源 · {1} 个文件 · 已打开 {2} · 已修改 {3}",
+                    "Workspace\n{0} sources · {1} files · {2} open · {3} modified"),
+                    groups, count, opened, _workspace?.DirtyCount ?? 0)
+                : EditorStrings.T("对象树 · ","Object tree · ") + (_boundDocument?.CaptionName ?? "");
     }
 
     private bool MatchesWorkspaceFilter(WorkspaceFile file, string filter)
@@ -927,15 +931,16 @@ public partial class PackageView
                 if (sortByName) files = files.OrderBy(file => file.Caption, StringComparer.OrdinalIgnoreCase).ToList();
                 if (files.Count == 0 && filter.Length > 0) continue;
                 var pendingInGroup = _writeBack?.PendingCount(group.Files.Where(file => file.Project == null && _legacyFiles.Contains(file.Path))) ?? 0;
-                var rootCaption = $"{group.Name} ({files.Count})" +
-                                  (pendingInGroup > 0 ? $"　· 待写回 {pendingInGroup}" : "");
+                var groupName = DisplayGroupName(group.Name);
+                var rootCaption = $"{groupName} ({files.Count})" +
+                                  (pendingInGroup > 0 ? EditorStrings.T("　· 待写回 ","   · pending write-back ") + pendingInGroup : "");
                 var root = new TreeNode(rootCaption)
                 {
                     Name = "group:" + group.Name,
                     ImageKey = "group",
                     SelectedImageKey = "group",
-                    ToolTipText = $"{group.Name}：{group.Files.Count} 个 FNG" +
-                                  (pendingInGroup > 0 ? $"，{pendingInGroup} 个已保存待写回" : "")
+                    ToolTipText = string.Format(EditorStrings.T("{0}：{1} 个 FNG","{0}: {1} FNG files"), groupName, group.Files.Count) +
+                                  (pendingInGroup > 0 ? string.Format(EditorStrings.T("，{0} 个已保存待写回","; {0} saved and waiting for write-back"), pendingInGroup) : "")
                 };
                 _workspaceTree.Nodes.Add(root);
                 RememberNodeCaption(root, rootCaption);
@@ -954,7 +959,7 @@ public partial class PackageView
 
                 if (files.Count > WorkspaceNodeLimit)
                 {
-                    var more = $"— 其余 {files.Count - WorkspaceNodeLimit} 个文件，请用搜索过滤 —";
+                    var more = string.Format(EditorStrings.T("— 其余 {0} 个文件，请用搜索过滤 —","— {0} more files; use the search filter —"), files.Count - WorkspaceNodeLimit);
                     root.Nodes.Add(new TreeNode(more) { ForeColor = SystemColors.GrayText });
                     RememberNodeCaption(root.Nodes[^1], more);
                 }
@@ -1066,11 +1071,11 @@ public partial class PackageView
             : isActive ? "active" : "open";
         node.NodeFont = document == null ? null : _boldNodeFont;
         var tooltip = file.Caption + "\n" + file.Location;
-        if (file.IsMissing) tooltip += "\n状态：文件缺失（红点）";
-        else if (pending) tooltip += "\n状态：有已保存修改，待写回容器副本（绿色勾）";
-        else if (document == null) tooltip += "\n状态：未打开（灰点）";
-        else if (isActive) tooltip += document.IsDirty ? "\n状态：当前文档，未保存（蓝点）" : "\n状态：当前文档（蓝点）";
-        else tooltip += document.IsDirty ? "\n状态：已打开，未保存（绿点）" : "\n状态：已打开（绿点）";
+        if (file.IsMissing) tooltip += "\n" + EditorStrings.T("状态：文件缺失（红点）","Status: file missing (red dot)");
+        else if (pending) tooltip += "\n" + EditorStrings.T("状态：有已保存修改，待写回容器副本（绿色勾）","Status: saved changes waiting for container write-back (green check)");
+        else if (document == null) tooltip += "\n" + EditorStrings.T("状态：未打开（灰点）","Status: not open (grey dot)");
+        else if (isActive) tooltip += document.IsDirty ? "\n" + EditorStrings.T("状态：当前文档，未保存（蓝点）","Status: current document, unsaved (blue dot)") : "\n" + EditorStrings.T("状态：当前文档（蓝点）","Status: current document (blue dot)");
+        else tooltip += document.IsDirty ? "\n" + EditorStrings.T("状态：已打开，未保存（绿点）","Status: open, unsaved (green dot)") : "\n" + EditorStrings.T("状态：已打开（绿点）","Status: open (green dot)");
         node.ToolTipText = tooltip;
     }
 
@@ -1113,7 +1118,8 @@ public partial class PackageView
         if (file == null) return false;
         if (file.IsMissing && _workspace.FindDocument(file.Path)?.IsLoaded != true)
         {
-            MessageBox.Show(this, $"文件已不在磁盘上：\n{file.Path}\n\n请重新导入，或从工作区移除。", "文件缺失",
+            MessageBox.Show(this, string.Format(EditorStrings.T("文件已不在磁盘上：\n{0}\n\n请重新导入，或从工作区移除。","The file is no longer on disk:\n{0}\n\nRe-import it, or remove it from the workspace."), file.Path),
+                EditorStrings.T("文件缺失","File missing"),
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
@@ -1136,7 +1142,7 @@ public partial class PackageView
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, error.Message, "无法打开资源管理器", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, error.Message, EditorStrings.T("无法打开资源管理器","Cannot open File Explorer"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -1147,14 +1153,17 @@ public partial class PackageView
         {
             var index = file.Project.Index;
             MessageBox.Show(this,
-                $"{file.Location}\n\n来源容器 SHA256\n{index.SourceSha256}\n\n块 ID 0x{file.Block.ChunkId:X8} · {file.Block.TotalLength:N0} 字节",
+                string.Format(EditorStrings.T("{0}\n\n来源容器 SHA256\n{1}\n\n块 ID 0x{2:X8} · {3:N0} 字节",
+                        "{0}\n\nSource container SHA256\n{1}\n\nChunk ID 0x{2:X8} · {3:N0} bytes"),
+                    file.Location, index.SourceSha256, file.Block.ChunkId, file.Block.TotalLength),
                 file.Caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         var manifest = file.Path + ".source.json";
         if (!File.Exists(manifest))
         {
-            MessageBox.Show(this, $"没有来源记录：\n{manifest}", "来源信息", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, string.Format(EditorStrings.T("没有来源记录：\n{0}","No source record:\n{0}"), manifest),
+                EditorStrings.T("来源信息","Source information"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -1164,20 +1173,18 @@ public partial class PackageView
             var root = document.RootElement;
             string Value(string name) => root.TryGetProperty(name, out var value) ? value.ToString() : "—";
             var offsetText = root.TryGetProperty("Offset", out var offset) && offset.TryGetInt64(out var offsetValue)
-                ? $"{offsetValue}（0x{offsetValue:X}）"
+                ? string.Format(EditorStrings.T("{0}（0x{1:X}）","{0} (0x{1:X})"), offsetValue, offsetValue)
                 : "—";
-            var text = $"容器: {Value("SourcePath")}\n" +
-                       $"容器 SHA256: {Value("SourceSha256")}\n" +
-                       $"块偏移: {offsetText}\n" +
-                       $"块长度: {Value("StoredLength")}\n" +
-                       $"包名: {Value("PackageName")}\n" +
-                       $"提取 SHA256: {Value("ExtractedSha256")}\n" +
-                       $"提取时间: {Value("ExtractedAt")}";
-            MessageBox.Show(this, text, "来源信息 — " + file.Caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            var text = string.Format(EditorStrings.T("容器: {0}\n容器 SHA256: {1}\n块偏移: {2}\n块长度: {3}\n包名: {4}\n提取 SHA256: {5}\n提取时间: {6}",
+                    "Container: {0}\nContainer SHA256: {1}\nChunk offset: {2}\nChunk length: {3}\nPackage name: {4}\nExtracted SHA256: {5}\nExtracted at: {6}"),
+                Value("SourcePath"), Value("SourceSha256"), offsetText, Value("StoredLength"), Value("PackageName"),
+                Value("ExtractedSha256"), Value("ExtractedAt"));
+            MessageBox.Show(this, text, EditorStrings.T("来源信息 — ","Source information — ") + file.Caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, "来源记录无法解析：\n" + error.Message, "来源信息", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, EditorStrings.T("来源记录无法解析：\n","The source record cannot be parsed:\n") + error.Message,
+                EditorStrings.T("来源信息","Source information"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -1189,7 +1196,8 @@ public partial class PackageView
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = "FNG 文件 (*.fng, *.bin)|*.fng;*.bin|JSON 文件 (*.json)|*.json",
+            Filter = EditorStrings.T("FNG 文件 (*.fng, *.bin)|*.fng;*.bin|JSON 文件 (*.json)|*.json",
+                "FNG files (*.fng, *.bin)|*.fng;*.bin|JSON files (*.json)|*.json"),
             CheckFileExists = true,
             Multiselect = true
         };
@@ -1199,7 +1207,7 @@ public partial class PackageView
 
     private void OpenFngFolder()
     {
-        using var dialog = new FolderBrowserDialog { Description = "选择已经包含 FNG 的文件夹", UseDescriptionForTitle = true };
+        using var dialog = new FolderBrowserDialog { Description = EditorStrings.T("选择已经包含 FNG 的文件夹","Choose a folder that contains FNG files"), UseDescriptionForTitle = true };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         string[] paths;
         try
@@ -1210,13 +1218,14 @@ public partial class PackageView
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, error.Message, "打开 FNG 文件夹失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, error.Message, EditorStrings.T("打开 FNG 文件夹失败","Cannot open the FNG folder"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
         if (paths.Length == 0)
         {
-            MessageBox.Show(this, "此文件夹中没有 FNG 文件。请选择直接包含 FNG 的文件夹。", "打开 FNG 文件夹");
+            MessageBox.Show(this, EditorStrings.T("此文件夹中没有 FNG 文件。请选择直接包含 FNG 的文件夹。","This folder contains no FNG files. Choose a folder that directly contains FNG files."),
+                EditorStrings.T("打开 FNG 文件夹","Open FNG folder"));
             return;
         }
 
@@ -1224,7 +1233,8 @@ public partial class PackageView
         var name = new DirectoryInfo(dialog.SelectedPath).Name;
         var import = _workspace.Import(paths, false, name);
         _workspace.ShowWorkspace();
-        _workspace.StatusMessage = $"文件夹 {name}：加入 {import.Added.Count} 个文件（工作区共 {_workspace.FileCount} 个）";
+        _workspace.StatusMessage = string.Format(EditorStrings.T("文件夹 {0}：加入 {1} 个文件（工作区共 {2} 个）",
+            "Folder {0}: added {1} files ({2} in the workspace)"), name, import.Added.Count, _workspace.FileCount);
         PreviewFirstAvailable(import.Added.Concat(import.Existing));
 
         RefreshWorkspaceStructure();
@@ -1258,11 +1268,11 @@ public partial class PackageView
         RefreshWorkspaceStructure();
 
         var summary = import.Added.Count == 0 && import.Existing.Count == 0
-            ? "没有可加入工作区的 FNG。"
-            : $"加入工作区 {import.Added.Count} 个文件" +
-              (import.Existing.Count > 0 ? $"，已在工作区 {import.Existing.Count} 个" : "") +
-              (opened > 0 ? $"，已打开 {opened} 个文档" : "") +
-              (failed > 0 ? $"，{failed} 个无法解析" : "");
+            ? EditorStrings.T("没有可加入工作区的 FNG。","No FNG files can be added to the workspace.")
+            : string.Format(EditorStrings.T("加入工作区 {0} 个文件","Added {0} files to the workspace"), import.Added.Count) +
+              (import.Existing.Count > 0 ? string.Format(EditorStrings.T("，已在工作区 {0} 个","; {0} already in the workspace"), import.Existing.Count) : "") +
+              (opened > 0 ? string.Format(EditorStrings.T("，已打开 {0} 个文档","; opened {0} documents"), opened) : "") +
+              (failed > 0 ? string.Format(EditorStrings.T("，{0} 个无法解析","; {0} could not be parsed"), failed) : "");
         _workspace.StatusMessage = summary;
         SetFormDetails();
         return summary;
@@ -1281,7 +1291,7 @@ public partial class PackageView
             // fall through to the generic group name
         }
 
-        return "已打开的文件";
+        return EditorStrings.T("已打开的文件","Opened files");
     }
 
     /// <summary>Called by the extraction progress window once blocks are on disk.</summary>
@@ -1295,11 +1305,11 @@ public partial class PackageView
         var import = _workspace.Import(paths, false, groupName, refreshExisting: true);
         _workspace.ShowWorkspace();
         var previewed = PreviewFirstAvailable(import.Added.Concat(import.Existing));
-        var text = $"已加入工作区 {import.Added.Count} 个文件";
-        if (import.Existing.Count > 0) text += $"，已在工作区 {import.Existing.Count} 个";
-        if (import.Refreshed > 0) text += $"，已重新读取 {import.Refreshed} 个已打开文档";
-        if (import.KeptDirty > 0) text += $"，保留 {import.KeptDirty} 个未保存文档";
-        text += previewed ? "；已预览首个可读文件" : "；没有可预览的文件";
+        var text = string.Format(EditorStrings.T("已加入工作区 {0} 个文件","Added {0} files to the workspace"), import.Added.Count);
+        if (import.Existing.Count > 0) text += string.Format(EditorStrings.T("，已在工作区 {0} 个","; {0} already in the workspace"), import.Existing.Count);
+        if (import.Refreshed > 0) text += string.Format(EditorStrings.T("，已重新读取 {0} 个已打开文档","; re-read {0} open documents"), import.Refreshed);
+        if (import.KeptDirty > 0) text += string.Format(EditorStrings.T("，保留 {0} 个未保存文档","; kept {0} unsaved documents"), import.KeptDirty);
+        text += previewed ? EditorStrings.T("；已预览首个可读文件","; previewed the first readable file") : EditorStrings.T("；没有可预览的文件","; no previewable files");
         text += "；" + registration;
         _workspace.StatusMessage = text;
         RefreshWorkspaceStructure();
@@ -1317,8 +1327,8 @@ public partial class PackageView
         using var dialog = new OpenFileDialog
         {
             Filter = includeProject
-                ? "容器或工程 (*.bun, *.lzc, *.fengproj)|*.bun;*.lzc;*.fengproj"
-                : "MW05 容器 (*.bun, *.lzc)|*.bun;*.lzc",
+                ? EditorStrings.T("容器或工程 (*.bun, *.lzc, *.fengproj)|*.bun;*.lzc;*.fengproj","Container or project (*.bun, *.lzc, *.fengproj)|*.bun;*.lzc;*.fengproj")
+                : EditorStrings.T("MW05 容器 (*.bun, *.lzc)|*.bun;*.lzc","MW05 container (*.bun, *.lzc)|*.bun;*.lzc"),
             CheckFileExists = true
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
@@ -1343,7 +1353,7 @@ public partial class PackageView
         }
         if (_workspace.Active == null)
         {
-            MessageBox.Show(this, "当前没有打开的文档。", "保存", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, EditorStrings.T("当前没有打开的文档。","There is no open document."), EditorStrings.T("保存","Save"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -1359,7 +1369,7 @@ public partial class PackageView
         var dirty = _workspace.Documents.Where(d => d.IsDirty).ToList();
         if (dirty.Count == 0)
         {
-            _workspace.StatusMessage = "没有需要保存的文档";
+            _workspace.StatusMessage = EditorStrings.T("没有需要保存的文档","There are no documents to save");
             return;
         }
 
@@ -1371,12 +1381,12 @@ public partial class PackageView
             else failed.Add(document.CaptionName);
         }
 
-        _workspace.StatusMessage = $"保存全部：{saved}/{dirty.Count} 个已保存" +
-                                   (failed.Count > 0 ? $"，{failed.Count} 个未保存" : "");
+        _workspace.StatusMessage = string.Format(EditorStrings.T("保存全部：{0}/{1} 个已保存","Save all: {0}/{1} saved"), saved, dirty.Count) +
+                                   (failed.Count > 0 ? string.Format(EditorStrings.T("，{0} 个未保存","; {0} not saved"), failed.Count) : "");
         if (failed.Count > 0)
             MessageBox.Show(this,
-                "以下文档保存失败或被取消，仍保留未保存修改：\n" + string.Join("\n", failed),
-                "保存全部已修改 FNG", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                EditorStrings.T("以下文档保存失败或被取消，仍保留未保存修改：\n","These documents failed to save or were cancelled and keep their unsaved changes:\n") + string.Join("\n", failed),
+                EditorStrings.T("保存全部已修改 FNG","Save all modified FNG"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     /// <summary>
@@ -1388,7 +1398,7 @@ public partial class PackageView
         var document = _workspace.Active;
         if (document == null)
         {
-            MessageBox.Show(this, "当前没有打开的文档。", "写回容器副本", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, EditorStrings.T("当前没有打开的文档。","There is no open document."), EditorStrings.T("写回容器副本","Write back container copy"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -1396,16 +1406,18 @@ public partial class PackageView
         try { session = _writeBack.SessionForDocument(document); }
         catch (Exception error)
         {
-            MessageBox.Show(this, "容器来源或恢复记录无法读取：\n" + error.Message,
-                "写回容器副本", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, EditorStrings.T("容器来源或恢复记录无法读取：\n","The container source or recovery record cannot be read:\n") + error.Message,
+                EditorStrings.T("写回容器副本","Write back container copy"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
         if (session == null)
         {
             MessageBox.Show(this,
-                "当前文档没有容器写回会话（其所在目录没有 container.session.json）。\n" +
-                "只有从容器提取并登记过的 FNG 才能写回；来源不明的文件不能按名称猜测关联。",
-                "写回容器副本", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                EditorStrings.T("当前文档没有容器写回会话（其所在目录没有 container.session.json）。\n" +
+                    "只有从容器提取并登记过的 FNG 才能写回；来源不明的文件不能按名称猜测关联。",
+                    "This document has no container write-back session (its folder has no container.session.json).\n" +
+                    "Only FNG files extracted from a container and registered there can be written back; files with unknown provenance cannot be matched by name."),
+                EditorStrings.T("写回容器副本","Write back container copy"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -1419,26 +1431,26 @@ public partial class PackageView
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, "无法核对未保存文档的来源，写回已取消：\n" + error.Message,
-                "写回容器副本", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, EditorStrings.T("无法核对未保存文档的来源，写回已取消：\n","The origin of unsaved documents could not be checked; write-back was cancelled:\n") + error.Message,
+                EditorStrings.T("写回容器副本","Write back container copy"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
         if (unsaved.Count > 0)
         {
             var answer = MessageBox.Show(this,
-                $"此容器还有 {unsaved.Count} 个 FNG 存在未保存修改：\n" +
+                string.Format(EditorStrings.T("此容器还有 {0} 个 FNG 存在未保存修改：\n","{0} FNG files in this container still have unsaved changes:\n"), unsaved.Count) +
                 string.Join("\n", unsaved.Select(d => "  " + d.Caption)) +
-                "\n\n先保存这些 FNG，再重新生成写回清单？",
-                "写回容器副本", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                EditorStrings.T("\n\n先保存这些 FNG，再重新生成写回清单？","\n\nSave these FNG files first and regenerate the write-back list?"),
+                EditorStrings.T("写回容器副本","Write back container copy"), MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (answer != DialogResult.Yes)
             {
-                _workspace.StatusMessage = "已取消容器写回（存在未保存修改）";
+                _workspace.StatusMessage = EditorStrings.T("已取消容器写回（存在未保存修改）","Container write-back cancelled (unsaved changes exist)");
                 return;
             }
             foreach (var pending in unsaved)
                 if (!_workspace.Save(pending))
                 {
-                    _workspace.StatusMessage = "已取消容器写回：有 FNG 未能保存";
+                    _workspace.StatusMessage = EditorStrings.T("已取消容器写回：有 FNG 未能保存","Container write-back cancelled: an FNG file could not be saved");
                     return;
                 }
         }
@@ -1447,8 +1459,10 @@ public partial class PackageView
         {
             using var copyDialog = new SaveFileDialog
             {
-                Title = "选择工作副本保存位置（来源容器的完整副本，写回只修改它）",
-                Filter = "容器文件 (*.bun, *.lzc)|*.bun;*.lzc|所有文件 (*.*)|*.*",
+                Title = EditorStrings.T("选择工作副本保存位置（来源容器的完整副本，写回只修改它）",
+                    "Choose where to save the working copy (a full copy of the source container; write-back only modifies it)"),
+                Filter = EditorStrings.T("容器文件 (*.bun, *.lzc)|*.bun;*.lzc|所有文件 (*.*)|*.*",
+                    "Container files (*.bun, *.lzc)|*.bun;*.lzc|All files (*.*)|*.*"),
                 FileName = Path.GetFileNameWithoutExtension(session.OriginalPath) +
                            ".work" + Path.GetExtension(session.OriginalPath),
                 InitialDirectory = session.SessionDirectory
@@ -1457,12 +1471,12 @@ public partial class PackageView
             try
             {
                 session.CreateWorkingCopy(copyDialog.FileName);
-                _workspace.StatusMessage = "工作副本已创建并校验：" + session.WorkingCopyPath;
+                _workspace.StatusMessage = EditorStrings.T("工作副本已创建并校验：","Working copy created and verified: ") + session.WorkingCopyPath;
             }
             catch (Exception error)
             {
-                MessageBox.Show(this, "工作副本创建失败：\n" + error.Message,
-                    "写回容器副本", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, EditorStrings.T("工作副本创建失败：\n","The working copy could not be created:\n") + error.Message,
+                    EditorStrings.T("写回容器副本","Write back container copy"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
         }
@@ -1474,14 +1488,15 @@ public partial class PackageView
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, "生成写回计划失败：\n" + error.Message,
-                "写回容器副本", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, EditorStrings.T("生成写回计划失败：\n","Could not build the write-back plan:\n") + error.Message,
+                EditorStrings.T("写回容器副本","Write back container copy"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
         if (!plan.HasPendingChanges && !plan.IsBlocked)
         {
-            MessageBox.Show(this, "此容器当前没有待写回的已保存修改。", "写回容器副本",
+            MessageBox.Show(this, EditorStrings.T("此容器当前没有待写回的已保存修改。","This container has no saved changes waiting for write-back."),
+                EditorStrings.T("写回容器副本","Write back container copy"),
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -1496,23 +1511,26 @@ public partial class PackageView
         {
             UseWaitCursor = true;
             report = ContainerWriteBackExecutor.Execute(session, plan,
-                message => _workspace.StatusMessage = "容器写回：" + message);
+                message => _workspace.StatusMessage = EditorStrings.T("容器写回：","Container write-back: ") + message);
         }
         catch (Exception error)
         {
             var evidence = (error as ContainerWriteBackException)?.Report;
             var detail = evidence?.Published == true
-                ? "副本已发布，但后续验证或登记未完成。请核对恢复记录，不要盲目重复写回。"
-                : "本次操作未发布候选副本。";
-            if (evidence?.BackupPath != null) detail += "\n备份: " + evidence.BackupPath;
-            if (evidence != null) detail += "\n副本: " + evidence.WorkingCopyPath + "\n日志 ID: " + evidence.JournalId;
-            detail += "\n恢复日志: " + WriteBackJournal.JournalFilePath(session.SessionDirectory);
+                ? EditorStrings.T("副本已发布，但后续验证或登记未完成。请核对恢复记录，不要盲目重复写回。",
+                    "The copy was published, but the follow-up verification or ledger update did not finish. Check the recovery record instead of repeating the write-back blindly.")
+                : EditorStrings.T("本次操作未发布候选副本。","This operation did not publish a candidate copy.");
+            if (evidence?.BackupPath != null) detail += EditorStrings.T("\n备份: ","\nBackup: ") + evidence.BackupPath;
+            if (evidence != null) detail += EditorStrings.T("\n副本: ","\nCopy: ") + evidence.WorkingCopyPath + EditorStrings.T("\n日志 ID: ","\nJournal ID: ") + evidence.JournalId;
+            detail += EditorStrings.T("\n恢复日志: ","\nRecovery log: ") + WriteBackJournal.JournalFilePath(session.SessionDirectory);
             _writeBack.Invalidate(session);
             _writeBack.NotifyPendingChanged();
             MessageBox.Show(this,
                 detail + "\n" + error.Message,
-                "写回容器副本", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            _workspace.StatusMessage = evidence?.Published == true ? "副本已发布，后续验证或登记待恢复" : "本次写回未发布候选副本";
+                EditorStrings.T("写回容器副本","Write back container copy"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            _workspace.StatusMessage = evidence?.Published == true
+                ? EditorStrings.T("副本已发布，后续验证或登记待恢复","The copy was published; follow-up verification or ledger update is pending recovery")
+                : EditorStrings.T("本次写回未发布候选副本","This write-back did not publish a candidate copy");
             return;
         }
         finally
@@ -1523,13 +1541,16 @@ public partial class PackageView
         _writeBack.Invalidate(session);
         _writeBack.NotifyPendingChanged();
         var summary = report.LedgerComplete
-            ? $"容器写回成功：{report.Items.Count} 个 FNG 已写入工作副本，{report.VerifiedBlockCount} 个块验证通过"
-            : "容器写回已发布，但状态登记未完成，下次写回前会自动核对恢复";
-        if (report.Warnings.Count > 0) summary += "（" + string.Join("；", report.Warnings) + "）";
+            ? string.Format(EditorStrings.T("容器写回成功：{0} 个 FNG 已写入工作副本，{1} 个块验证通过",
+                "Container write-back succeeded: {0} FNG files written to the working copy, {1} chunks verified"), report.Items.Count, report.VerifiedBlockCount)
+            : EditorStrings.T("容器写回已发布，但状态登记未完成，下次写回前会自动核对恢复",
+                "Container write-back was published, but the ledger update did not finish; recovery is checked automatically before the next write-back");
+        if (report.Warnings.Count > 0) summary += EditorStrings.T("（"," (") + string.Join(EditorStrings.T("；","; "), report.Warnings) + "）";
         _workspace.StatusMessage = summary;
         MessageBox.Show(this,
-            $"{summary}\n\n工作副本: {report.WorkingCopyPath}\n备份: {report.BackupPath}",
-            "写回容器副本", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            string.Format(EditorStrings.T("{0}\n\n工作副本: {1}\n备份: {2}","{0}\n\nWorking copy: {1}\nBackup: {2}"),
+                summary, report.WorkingCopyPath, report.BackupPath),
+            EditorStrings.T("写回容器副本","Write back container copy"), MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void ReloadActiveDocument()
@@ -1548,13 +1569,13 @@ public partial class PackageView
         if (index < 0 || index >= _workspace.Documents.Count) return;
         var document = _workspace.Documents[index];
         var menu = PrepareTabMenu(ref _tabContextMenu);
-        var close = new ToolStripMenuItem("关闭标签");
+        var close = new ToolStripMenuItem(EditorStrings.T("关闭标签","Close tab"));
         close.Click += (_, _) => _workspace.Close(document);
-        var closeOthers = new ToolStripMenuItem("关闭其他标签") { Enabled = _workspace.Documents.Count > 1 };
+        var closeOthers = new ToolStripMenuItem(EditorStrings.T("关闭其他标签","Close other tabs")) { Enabled = _workspace.Documents.Count > 1 };
         closeOthers.Click += (_, _) => _workspace.CloseOthers(document);
-        var closeAll = new ToolStripMenuItem("关闭所有标签") { Enabled = _workspace.Documents.Count > 0 };
+        var closeAll = new ToolStripMenuItem(EditorStrings.T("关闭所有标签","Close all tabs")) { Enabled = _workspace.Documents.Count > 0 };
         closeAll.Click += (_, _) => CloseWorkspaceTabs();
-        var reveal = new ToolStripMenuItem(document.Project == null ? "在文件夹中显示" : "导出 FNG…");
+        var reveal = new ToolStripMenuItem(document.Project == null ? EditorStrings.T("在文件夹中显示","Show in folder") : EditorStrings.T("导出 FNG…","Export FNG…"));
         reveal.Click += (_, _) =>
         {
             if (document.Project != null) ExportFng(document);
@@ -1605,7 +1626,8 @@ public partial class PackageView
         {
             if (!File.Exists(path))
             {
-                MessageBox.Show(this, $"文件已不在磁盘上：\n{path}", "文件缺失", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, string.Format(EditorStrings.T("文件已不在磁盘上：\n{0}","The file is no longer on disk:\n{0}"), path),
+                    EditorStrings.T("文件缺失","File missing"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -1645,11 +1667,11 @@ public partial class PackageView
             if (result.Cancelled) return false;
             if (result.Warnings.Count > 0)
                 MessageBox.Show(this, string.Join(Environment.NewLine, result.Warnings),
-                    "保存完成，但备份记录未更新", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    EditorStrings.T("保存完成，但备份记录未更新","Saved, but the backup record was not updated"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, error.Message, "保存失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, error.Message, EditorStrings.T("保存失败","Save failed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
 
@@ -1660,13 +1682,14 @@ public partial class PackageView
     private StandaloneConflictAction ResolveStandaloneConflict(StandaloneExternalChange change)
     {
         var message =
-            "文件在磁盘上的内容与编辑器上次写入的版本不一致，本次保存尚未写入。\n\n" +
+            EditorStrings.T("文件在磁盘上的内容与编辑器上次写入的版本不一致，本次保存尚未写入。\n\n",
+                "The file on disk no longer matches the version the editor last wrote; this save was not written.\n\n") +
             change.Path + "\n\n" +
-            $"编辑器上次写入：{FormatBackupMoment(change.ExpectedWriteUtc)}\n" +
-            $"磁盘当前修改：{FormatBackupMoment(change.ActualModifiedUtc)}\n\n" +
-            "选择“是”：先把磁盘上的当前版本另存为备份快照，再写入编辑器内容。\n" +
-            "选择“否”：取消本次保存。";
-        return MessageBox.Show(this, message, "文件已被外部修改", MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
+            string.Format(EditorStrings.T("编辑器上次写入：{0}\n磁盘当前修改：{1}\n\n",
+                "Editor last wrote: {0}\nDisk modified: {1}\n\n"), FormatBackupMoment(change.ExpectedWriteUtc), FormatBackupMoment(change.ActualModifiedUtc)) +
+            EditorStrings.T("选择“是”：先把磁盘上的当前版本另存为备份快照，再写入编辑器内容。\n选择“否”：取消本次保存。",
+                "Yes: save the current disk version as a backup snapshot first, then write the editor content.\nNo: cancel this save.");
+        return MessageBox.Show(this, message, EditorStrings.T("文件已被外部修改","File modified externally"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
                == DialogResult.Yes
             ? StandaloneConflictAction.BackupAndSave
             : StandaloneConflictAction.Cancel;
@@ -1677,13 +1700,14 @@ public partial class PackageView
         var document = _workspace?.Active;
         if (document == null)
         {
-            MessageBox.Show(this, "当前没有打开的独立 FNG 文档。", "从备份恢复",
+            MessageBox.Show(this, EditorStrings.T("当前没有打开的独立 FNG 文档。","There is no standalone FNG document open."), EditorStrings.T("从备份恢复","Restore from backup"),
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         if (document.Project != null)
         {
-            MessageBox.Show(this, "容器工程文档使用工程基线，不适用独立 FNG 的备份恢复。", "从备份恢复",
+            MessageBox.Show(this, EditorStrings.T("容器工程文档使用工程基线，不适用独立 FNG 的备份恢复。","Container project documents use the project baseline; standalone FNG backup restore does not apply."),
+                EditorStrings.T("从备份恢复","Restore from backup"),
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -1692,8 +1716,9 @@ public partial class PackageView
         if (info == null)
         {
             MessageBox.Show(this,
-                "没有找到该文件的有效备份，可能备份已被删除或元数据已损坏。\n\n" + document.FilePath,
-                "从备份恢复", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                EditorStrings.T("没有找到该文件的有效备份，可能备份已被删除或元数据已损坏。\n\n",
+                    "No valid backup was found for this file; the backup may have been deleted or its metadata damaged.\n\n") + document.FilePath,
+                EditorStrings.T("从备份恢复","Restore from backup"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -1705,19 +1730,19 @@ public partial class PackageView
             var result = _standaloneBackups.Restore(document.FilePath);
             _workspace.Reload(document, confirmDiscard: false);
             var message = result.Written
-                ? $"已从备份恢复 {Path.GetFileName(document.FilePath)}"
-                : "当前文件已与原始备份一致，没有写入";
+                ? string.Format(EditorStrings.T("已从备份恢复 {0}","Restored {0} from backup"), Path.GetFileName(document.FilePath))
+                : EditorStrings.T("当前文件已与原始备份一致，没有写入","The current file already matches the original backup; nothing was written");
             if (!string.IsNullOrWhiteSpace(result.SnapshotPath))
-                message += "；恢复前版本已保存为快照";
+                message += EditorStrings.T("；恢复前版本已保存为快照","; the pre-restore version was saved as a snapshot");
             _workspace.StatusMessage = message;
             if (result.Warnings.Count > 0)
                 MessageBox.Show(this, string.Join(Environment.NewLine, result.Warnings),
-                    "恢复完成，但备份记录未更新", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    EditorStrings.T("恢复完成，但备份记录未更新","Restored, but the backup record was not updated"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             RefreshWorkspaceState();
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, "恢复失败：\n" + error.Message, "从备份恢复",
+            MessageBox.Show(this, EditorStrings.T("恢复失败：\n","Restore failed:\n") + error.Message, EditorStrings.T("从备份恢复","Restore from backup"),
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
@@ -1729,8 +1754,9 @@ public partial class PackageView
     {
         using var dialog = new SaveFileDialog
         {
-            Title = "保存 FNG 文件",
-            Filter = "FNG 文件 (*.fng)|*.fng|BIN 文件 (*.bin)|*.bin|JSON 文件 (*.json)|*.json",
+            Title = EditorStrings.T("保存 FNG 文件","Save FNG file"),
+            Filter = EditorStrings.T("FNG 文件 (*.fng)|*.fng|BIN 文件 (*.bin)|*.bin|JSON 文件 (*.json)|*.json",
+                "FNG files (*.fng)|*.fng|BIN files (*.bin)|*.bin|JSON files (*.json)|*.json"),
             FileName = Path.GetFileNameWithoutExtension(document.CaptionName),
             AddExtension = true,
             InitialDirectory = Path.GetDirectoryName(document.FilePath)
@@ -1747,7 +1773,7 @@ public partial class PackageView
 
     private SavePromptResult AskToSaveDocument(WorkspaceDocument document, string reason)
     {
-        var answer = MessageBox.Show(this, $"{reason}\n\n{document.Location}", $"未保存的修改 — {document.CaptionName}",
+        var answer = MessageBox.Show(this, $"{reason}\n\n{document.Location}", string.Format(EditorStrings.T("未保存的修改 — {0}","Unsaved changes — {0}"), document.CaptionName),
             MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
         return answer switch
         {
@@ -1759,7 +1785,7 @@ public partial class PackageView
 
     private bool ConfirmDiscardDocument(WorkspaceDocument document, string reason)
     {
-        return MessageBox.Show(this, $"{reason}\n\n{document.Location}", "重新读取", MessageBoxButtons.YesNo,
+        return MessageBox.Show(this, $"{reason}\n\n{document.Location}", EditorStrings.T("重新读取","Reload"), MessageBoxButtons.YesNo,
             MessageBoxIcon.Question) == DialogResult.Yes;
     }
 
@@ -1773,34 +1799,34 @@ public partial class PackageView
         var active = _workspace.Active;
         var parts = new List<string>
         {
-            string.IsNullOrWhiteSpace(_workspace.StatusMessage) ? "就绪" : _workspace.StatusMessage
+            string.IsNullOrWhiteSpace(_workspace.StatusMessage) ? EditorStrings.T("就绪","Ready") : _workspace.StatusMessage
         };
         if (_containerProject == null && (_workspace.FileCount > 0 || _workspace.Groups.Count > 0))
         {
-            parts.Add($"工作区: {_workspace.Groups.Count} 个来源");
-            parts.Add($"文件: {_workspace.FileCount}");
+            parts.Add(string.Format(EditorStrings.T("工作区: {0} 个来源","Workspace: {0} sources"), _workspace.Groups.Count));
+            parts.Add(string.Format(EditorStrings.T("文件: {0}","Files: {0}"), _workspace.FileCount));
         }
 
-        parts.Add($"打开的文档: {_workspace.DocumentCount}");
-        if (_workspace.DirtyCount > 0) parts.Add($"已修改: {_workspace.DirtyCount}");
-        if (_textureOverridesDirty) parts.Add("工程贴图覆盖未保存");
-        if (active != null && NeedsTextureWarning(active)) parts.Add("无预览贴图");
+        parts.Add(string.Format(EditorStrings.T("打开的文档: {0}","Open documents: {0}"), _workspace.DocumentCount));
+        if (_workspace.DirtyCount > 0) parts.Add(string.Format(EditorStrings.T("已修改: {0}","Modified: {0}"), _workspace.DirtyCount));
+        if (_textureOverridesDirty) parts.Add(EditorStrings.T("工程贴图覆盖未保存","Project texture overrides are unsaved"));
+        if (active != null && NeedsTextureWarning(active)) parts.Add(EditorStrings.T("无预览贴图","No preview textures"));
         var displayed = active ?? _previewDocument;
         if (displayed != null && _textureResolver != null)
         {
             var archiveCount = _textureResolver.Sources.OfType<ArchiveTextureSource>().Sum(source => source.Archives.Count);
-            if (archiveCount > 0) parts.Add($"贴图来源: {archiveCount} 档案");
+            if (archiveCount > 0) parts.Add(string.Format(EditorStrings.T("贴图来源: {0} 档案","Texture sources: {0} archives"), archiveCount));
         }
-        _statusLeft.Text = string.Join("  |  ", parts);
+        _statusLeft.Text = string.Join(EditorStrings.T("  |  ","  |  "), parts);
         _statusRight.Text = active == null
-            ? (_previewDocument == null ? "工作区" : "预览：" + _previewDocument.CaptionName)
+            ? (_previewDocument == null ? EditorStrings.T("工作区","Workspace") : EditorStrings.T("预览：","Preview: ") + _previewDocument.CaptionName)
             : $"{active.Caption}    {active.Location}";
 
         var title = "FEngEditor";
         if (_containerProject != null)
-            title += $" - 容器工程 · {Path.GetFileName(_containerProject.Index.SourcePath)}";
+            title += string.Format(EditorStrings.T(" - 容器工程 · {0}"," - Container project · {0}"), Path.GetFileName(_containerProject.Index.SourcePath));
         else if (_workspace.FileCount > 0)
-            title += $" - FNG 工程（{_workspace.FileCount} 个文件）";
+            title += string.Format(EditorStrings.T(" - FNG 工程（{0} 个文件）"," - FNG project ({0} files)"), _workspace.FileCount);
         else if (active != null)
             title += $" - {active.CaptionName}";
 #if DEBUG

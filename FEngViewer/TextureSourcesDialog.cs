@@ -22,7 +22,7 @@ internal sealed class TextureSourcesDialog : Form
 
     public TextureSourcesDialog(IEnumerable<string> archives)
     {
-        Text = "贴图来源";
+        Text = EditorStrings.T("贴图来源", "Texture sources");
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.SizableToolWindow;
         ShowInTaskbar = false;
@@ -36,8 +36,10 @@ internal sealed class TextureSourcesDialog : Form
             Dock = DockStyle.Top,
             AutoSize = false,
             Height = 44,
-            Text = "按顺序读取游戏档案中的 TPK 贴图；同目录 textures/*.png 仍作为覆盖层。\n" +
-                   "支持 FrontB.lzc、GlobalB.lzc、GLOBALA/BUN、GLOBALB.BUN、DYNTEX.BIN 等。",
+            Text = EditorStrings.T("按顺序读取游戏档案中的 TPK 贴图；同目录 textures/*.png 仍作为覆盖层。\n",
+                       "Reads TPK textures from the game archives in this order; textures/*.png in the same folder still act as an override layer.\n") +
+                   EditorStrings.T("支持 FrontB.lzc、GlobalB.lzc、GLOBALA/BUN、GLOBALB.BUN、DYNTEX.BIN 等。",
+                       "Supports FrontB.lzc, GlobalB.lzc, GLOBALA/BUN, GLOBALB.BUN, DYNTEX.BIN, and others."),
         };
         body.Controls.Add(list);
         body.Controls.Add(hint);
@@ -50,16 +52,16 @@ internal sealed class TextureSourcesDialog : Form
             WrapContents = false,
             Padding = new Padding(8, 6, 8, 6),
         };
-        var add = new Button { Text = "添加档案…", AutoSize = true };
-        var remove = new Button { Text = "移除", AutoSize = true };
-        var clear = new Button { Text = "清空", AutoSize = true };
+        var add = new Button { Text = EditorStrings.T("添加档案…", "Add archives…"), AutoSize = true };
+        var remove = new Button { Text = EditorStrings.T("移除", "Remove"), AutoSize = true };
+        var clear = new Button { Text = EditorStrings.T("清空", "Clear"), AutoSize = true };
         add.Click += (_, _) => AddArchives();
         remove.Click += (_, _) => RemoveSelected();
         clear.Click += (_, _) => list.Items.Clear();
         buttons.Controls.AddRange(new Control[] { add, remove, clear });
 
-        var ok = new Button { Text = "确定", DialogResult = DialogResult.OK, AutoSize = true };
-        var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, AutoSize = true };
+        var ok = new Button { Text = EditorStrings.T("确定", "OK"), DialogResult = DialogResult.OK, AutoSize = true };
+        var cancel = new Button { Text = EditorStrings.T("取消", "Cancel"), DialogResult = DialogResult.Cancel, AutoSize = true };
         var okCancel = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
@@ -87,8 +89,9 @@ internal sealed class TextureSourcesDialog : Form
     {
         using var dialog = new OpenFileDialog
         {
-            Title = "选择游戏档案",
-            Filter = "游戏档案|*.lzc;*.bun;*.bin;*.tpk|所有文件|*.*",
+            Title = EditorStrings.T("选择游戏档案", "Choose game archives"),
+            Filter = EditorStrings.T("游戏档案|*.lzc;*.bun;*.bin;*.tpk|所有文件|*.*",
+                "Game archives|*.lzc;*.bun;*.bin;*.tpk|All files|*.*"),
             Multiselect = true,
             CheckFileExists = true,
         };

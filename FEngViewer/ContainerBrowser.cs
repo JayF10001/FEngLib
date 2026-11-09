@@ -22,8 +22,8 @@ internal sealed class ContainerBrowser : Form
     private bool _outputEdited;
 
     private readonly TextBox _containerPath = new() { Dock = DockStyle.Fill, ReadOnly = true };
-    private readonly Button _browseContainer = new() { Text = "浏览…", AutoSize = true };
-    private readonly TextBox _filter = new() { Dock = DockStyle.Fill, PlaceholderText = "按名称过滤 FNG" };
+    private readonly Button _browseContainer = new() { Text = EditorStrings.T("浏览…", "Browse…"), AutoSize = true };
+    private readonly TextBox _filter = new() { Dock = DockStyle.Fill, PlaceholderText = EditorStrings.T("按名称过滤 FNG", "Filter FNGs by name") };
     private readonly Label _filterCount = new() { AutoSize = true, TextAlign = ContentAlignment.MiddleRight };
     private readonly ListView _entries = new()
     {
@@ -35,14 +35,14 @@ internal sealed class ContainerBrowser : Form
         HeaderStyle = ColumnHeaderStyle.Nonclickable
     };
     private readonly TextBox _output = new() { Dock = DockStyle.Fill };
-    private readonly Button _browseOutput = new() { Text = "浏览…", AutoSize = true };
+    private readonly Button _browseOutput = new() { Text = EditorStrings.T("浏览…", "Browse…"), AutoSize = true };
     private readonly ComboBox _existing = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 190 };
     private readonly Label _policyHint = new() { AutoSize = true, MaximumSize = new Size(560, 0) };
     private readonly Label _status = new() { Dock = DockStyle.Fill, AutoSize = true, MaximumSize = new Size(980, 0) };
-    private readonly Button _extractSelected = new() { Text = "提取选中项并打开", AutoSize = true, Enabled = false };
-    private readonly Button _extractAll = new() { Text = "提取全部并打开标签", AutoSize = true, Enabled = false };
-    private readonly Button _cancel = new() { Text = "取消", AutoSize = true, DialogResult = DialogResult.Cancel };
-    private readonly Button _binaryRuntime = new() { Text = "配置 Binary…", AutoSize = true };
+    private readonly Button _extractSelected = new() { Text = EditorStrings.T("提取选中项并打开", "Extract selected and open"), AutoSize = true, Enabled = false };
+    private readonly Button _extractAll = new() { Text = EditorStrings.T("提取全部并打开标签", "Extract all and open tabs"), AutoSize = true, Enabled = false };
+    private readonly Button _cancel = new() { Text = EditorStrings.T("取消", "Cancel"), AutoSize = true, DialogResult = DialogResult.Cancel };
+    private readonly Button _binaryRuntime = new() { Text = EditorStrings.T("配置 Binary…", "Configure Binary…"), AutoSize = true };
 
     public string ExtractionSummary { get; private set; }
 
@@ -56,26 +56,34 @@ internal sealed class ContainerBrowser : Form
     {
         _sourcePath = sourcePath;
         _importFiles = importFiles ?? throw new ArgumentNullException(nameof(importFiles));
-        Text = "容器 FNG · " + Path.GetFileName(sourcePath);
+        Text = EditorStrings.T("容器 FNG · ", "Container FNG · ") + Path.GetFileName(sourcePath);
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(1000, 620);
         MinimumSize = new Size(760, 460);
         ShowInTaskbar = false;
         Shown += (_,_) => EditorTheme.Apply(this);
 
-        _entries.Columns.Add("名称", 280);
-        _entries.Columns.Add("类型", 100);
-        _entries.Columns.Add("大小", 90);
-        _entries.Columns.Add("状态", 300);
+        _entries.Columns.Add(EditorStrings.T("名称", "Name"), 280);
+        _entries.Columns.Add(EditorStrings.T("类型", "Type"), 100);
+        _entries.Columns.Add(EditorStrings.T("大小", "Size"), 90);
+        _entries.Columns.Add(EditorStrings.T("状态", "Status"), 300);
 
-        _existing.Items.AddRange(new object[] { "停止提取（不覆盖）", "跳过已有文件", "覆盖同名文件" });
+        _existing.Items.AddRange(new object[]
+        {
+            EditorStrings.T("停止提取（不覆盖）", "Stop extraction (do not overwrite)"),
+            EditorStrings.T("跳过已有文件", "Skip existing files"),
+            EditorStrings.T("覆盖同名文件", "Overwrite files with the same name")
+        });
         _existing.SelectedIndexChanged += (_, _) =>
         {
             _policyHint.Text = _existing.SelectedIndex switch
             {
-                1 => "保留输出目录中已有的 FNG 与来源记录，并把已有 FNG 一起加入工作区。",
-                2 => "用来源容器中的原始 FNG 替换输出文件及来源记录，已有编辑会被覆盖。",
-                _ => "发现同名 FNG 或来源记录时，停止整批提取，不写入任何文件。"
+                1 => EditorStrings.T("保留输出目录中已有的 FNG 与来源记录，并把已有 FNG 一起加入工作区。",
+                    "Keep the existing FNGs and source records in the output folder, and add the existing FNGs to the workspace as well."),
+                2 => EditorStrings.T("用来源容器中的原始 FNG 替换输出文件及来源记录，已有编辑会被覆盖。",
+                    "Replace the output files and source records with the original FNGs from the source container; existing edits will be overwritten."),
+                _ => EditorStrings.T("发现同名 FNG 或来源记录时，停止整批提取，不写入任何文件。",
+                    "If an FNG or source record with the same name is found, stop the whole batch and write no files.")
             };
         };
         _existing.SelectedIndex = 1;
@@ -84,18 +92,19 @@ internal sealed class ContainerBrowser : Form
         for (var i = 0; i < 8; i++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles[3] = new RowStyle(SizeType.Percent, 100);
 
-        layout.Controls.Add(BuildPathRow("来源容器：", _containerPath, _browseContainer), 0, 0);
+        layout.Controls.Add(BuildPathRow(EditorStrings.T("来源容器：", "Source container:"), _containerPath, _browseContainer), 0, 0);
         layout.Controls.Add(BuildFilterRow(), 0, 1);
         layout.Controls.Add(_status, 0, 2);
         layout.Controls.Add(_entries, 0, 3);
-        layout.Controls.Add(BuildPathRow("输出文件夹：", _output, _browseOutput), 0, 4);
+        layout.Controls.Add(BuildPathRow(EditorStrings.T("输出文件夹：", "Output folder:"), _output, _browseOutput), 0, 4);
         layout.Controls.Add(BuildPolicyRow(), 0, 5);
         layout.Controls.Add(new Label
         {
             AutoSize = true,
             MaximumSize = new Size(960, 0),
             ForeColor = SystemColors.GrayText,
-            Text = "提取只写入工作副本，不会修改来源容器或游戏目录。"
+            Text = EditorStrings.T("提取只写入工作副本，不会修改来源容器或游戏目录。",
+                "Extraction writes only to working copies; the source container and game directory are not modified.")
         }, 0, 6);
         layout.Controls.Add(BuildButtonRow(), 0, 7);
         Controls.Add(layout);
@@ -110,10 +119,14 @@ internal sealed class ContainerBrowser : Form
         _browseOutput.Click += (_, _) => BrowseOutput();
         _binaryRuntime.Click += async (_, _) =>
         {
-            using var dialog = new FolderBrowserDialog { Description = "选择 Binary 2.9 安装目录（包含 Nikki.dll）" };
+            using var dialog = new FolderBrowserDialog
+            {
+                Description = EditorStrings.T("选择 Binary 2.9 安装目录（包含 Nikki.dll）",
+                    "Select the Binary 2.9 installation folder (contains Nikki.dll)")
+            };
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
             try { BinaryRuntime.Configure(dialog.SelectedPath); await Scan(); }
-            catch (Exception error) { MessageBox.Show(this, error.Message, "Binary 运行库"); }
+            catch (Exception error) { MessageBox.Show(this, error.Message, EditorStrings.T("Binary 运行库", "Binary runtime")); }
         };
         _output.TextChanged += (_, _) =>
         {
@@ -151,7 +164,7 @@ internal sealed class ContainerBrowser : Form
     private Control BuildPolicyRow()
     {
         var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(0, 2, 0, 4) };
-        panel.Controls.Add(new Label { Text = "同名文件：", AutoSize = true, Margin = new Padding(0, 6, 8, 0) });
+        panel.Controls.Add(new Label { Text = EditorStrings.T("同名文件：", "Existing files:"), AutoSize = true, Margin = new Padding(0, 6, 8, 0) });
         panel.Controls.Add(_existing);
         panel.Controls.Add(_policyHint);
         return panel;
@@ -180,13 +193,13 @@ internal sealed class ContainerBrowser : Form
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = "MW05 容器 (*.bun, *.lzc)|*.bun;*.lzc",
+            Filter = EditorStrings.T("MW05 容器 (*.bun, *.lzc)|*.bun;*.lzc", "MW05 containers (*.bun, *.lzc)|*.bun;*.lzc"),
             CheckFileExists = true,
             FileName = _sourcePath
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         _sourcePath = dialog.FileName;
-        Text = "容器 FNG · " + Path.GetFileName(_sourcePath);
+        Text = EditorStrings.T("容器 FNG · ", "Container FNG · ") + Path.GetFileName(_sourcePath);
         await Scan();
     }
 
@@ -194,7 +207,8 @@ internal sealed class ContainerBrowser : Form
     {
         using var dialog = new FolderBrowserDialog
         {
-            Description = "选择提取输出的目标文件夹（已存在的同名文件按右侧策略处理）",
+            Description = EditorStrings.T("选择提取输出的目标文件夹（已存在的同名文件按右侧策略处理）",
+                "Select the destination folder for extraction (existing files with the same name follow the policy on the right)"),
             UseDescriptionForTitle = true,
             SelectedPath = Directory.Exists(_output.Text) ? _output.Text : Path.GetDirectoryName(_sourcePath)
         };
@@ -204,7 +218,7 @@ internal sealed class ContainerBrowser : Form
     private async Task Scan()
     {
         SetBusy(true);
-        _status.Text = "正在扫描容器（只读）";
+        _status.Text = EditorStrings.T("正在扫描容器（只读）", "Scanning container (read-only)");
         _container = null;
         _entries.Items.Clear();
         UpdateButtons();
@@ -216,12 +230,15 @@ internal sealed class ContainerBrowser : Form
             _containerPath.Text = _sourcePath;
             if (!_outputEdited || string.IsNullOrWhiteSpace(_output.Text)) SetOutput(DefaultOutput(container));
             Populate();
-            _status.Text = $"总计 {container.Entries.Count} 个 FNG 块 · 可提取 {container.Entries.Count(entry => entry.CanExtract)} 个。" +
-                           "压缩块暂不支持；损坏条目会在结果中说明原因。";
+            _status.Text = string.Format(
+                               EditorStrings.T("总计 {0} 个 FNG 块 · 可提取 {1} 个。", "Total {0} FNG blocks · {1} extractable."),
+                               container.Entries.Count, container.Entries.Count(entry => entry.CanExtract)) +
+                           EditorStrings.T("压缩块暂不支持；损坏条目会在结果中说明原因。",
+                               "Compressed blocks are not supported yet; damaged entries explain the reason in the results.");
         }
         catch (Exception error)
         {
-            if (!IsDisposed) _status.Text = "容器扫描失败：" + error.Message;
+            if (!IsDisposed) _status.Text = EditorStrings.T("容器扫描失败：", "Container scan failed: ") + error.Message;
         }
         finally
         {
@@ -248,23 +265,23 @@ internal sealed class ContainerBrowser : Form
             var shown = 0;
             foreach (var entry in _container.Entries)
             {
-                var name = entry.Name ?? "(名称不可用)";
+                var name = entry.Name ?? EditorStrings.T("(名称不可用)", "(name unavailable)");
                 if (filter.Length > 0 && !name.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
                 var item = new ListViewItem(new[]
                 {
                     name,
                     entry.Storage switch
                     {
-                        FngStorageKind.Uncompressed => "未压缩",
-                        FngStorageKind.Compressed => "压缩",
-                        _ => "损坏"
+                        FngStorageKind.Uncompressed => EditorStrings.T("未压缩", "Uncompressed"),
+                        FngStorageKind.Compressed => EditorStrings.T("压缩", "Compressed"),
+                        _ => EditorStrings.T("损坏", "Damaged")
                     },
                     FormatSize(entry.StoredLength),
                     entry.Storage switch
                     {
-                        FngStorageKind.Uncompressed => "可提取",
-                        FngStorageKind.Compressed => entry.Diagnostic ?? "压缩：暂不支持",
-                        _ => entry.Diagnostic ?? "损坏"
+                        FngStorageKind.Uncompressed => EditorStrings.T("可提取", "Extractable"),
+                        FngStorageKind.Compressed => entry.Diagnostic ?? EditorStrings.T("压缩：暂不支持", "Compressed: not supported yet"),
+                        _ => entry.Diagnostic ?? EditorStrings.T("损坏", "Damaged")
                     }
                 })
                 {
@@ -273,13 +290,17 @@ internal sealed class ContainerBrowser : Form
                         : entry.Storage == FngStorageKind.Compressed ? SystemColors.GrayText : Color.FromArgb(186, 40, 30)
                 };
 
-                item.ToolTipText = $"0x{entry.Offset:X} · {entry.StoredLength:N0} 字节" +
+                item.ToolTipText = string.Format(
+                                       EditorStrings.T("0x{0:X} · {1:N0} 字节", "0x{0:X} · {1:N0} bytes"),
+                                       entry.Offset, entry.StoredLength) +
                                    (string.IsNullOrEmpty(entry.Diagnostic) ? "" : "\n" + entry.Diagnostic);
                 _entries.Items.Add(item);
                 shown++;
             }
 
-            _filterCount.Text = $"总计 {_container.Entries.Count} 个 FNG 块 · 显示 {shown} 个";
+            _filterCount.Text = string.Format(
+                EditorStrings.T("总计 {0} 个 FNG 块 · 显示 {1} 个", "Total {0} FNG blocks · {1} shown"),
+                _container.Entries.Count, shown);
         }
         finally
         {
@@ -291,7 +312,7 @@ internal sealed class ContainerBrowser : Form
 
     private static string FormatSize(long bytes)
     {
-        if (bytes < 1024) return $"{bytes:N0} 字节";
+        if (bytes < 1024) return string.Format(EditorStrings.T("{0:N0} 字节", "{0:N0} bytes"), bytes);
         if (bytes < 1024 * 1024) return $"{bytes / 1024.0:0.#} KB";
         return $"{bytes / 1048576.0:0.#} MB";
     }
@@ -326,15 +347,19 @@ internal sealed class ContainerBrowser : Form
                 .Where(entry => entry.CanExtract).ToArray();
         if (selection.Length == 0)
         {
-            MessageBox.Show(this, allEntries ? "容器中没有可原样提取的 FNG。" : "请选择至少一个可提取的 FNG。",
-                "提取", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this,
+                allEntries
+                    ? EditorStrings.T("容器中没有可原样提取的 FNG。", "The container has no FNGs that can be extracted as-is.")
+                    : EditorStrings.T("请选择至少一个可提取的 FNG。", "Select at least one extractable FNG."),
+                EditorStrings.T("提取", "Extract"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         var directory = _output.Text?.Trim();
         if (string.IsNullOrWhiteSpace(directory))
         {
-            MessageBox.Show(this, "请先选择输出文件夹。", "提取", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, EditorStrings.T("请先选择输出文件夹。", "Select an output folder first."),
+                EditorStrings.T("提取", "Extract"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -344,7 +369,7 @@ internal sealed class ContainerBrowser : Form
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, error.Message, "提取", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, error.Message, EditorStrings.T("提取", "Extract"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         ExtractionOutputDirectory = directory;

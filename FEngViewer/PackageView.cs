@@ -84,7 +84,7 @@ public partial class PackageView : Form
 
 		if (!File.Exists(path))
 		{
-			MessageBox.Show(this, $"找不到文件：\n{path}", "FEngEditor", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+			MessageBox.Show(this, string.Format(EditorStrings.T("找不到文件：\n{0}","File not found:\n{0}"), path), "FEngEditor", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 			return;
 		}
 
@@ -122,7 +122,7 @@ public partial class PackageView : Form
 
 		if (!_simpleTree)
 		{
-		var resourceListNode = treeView1.Nodes.Add("资源请求");
+		var resourceListNode = treeView1.Nodes.Add(EditorStrings.T("资源请求","Resource requests"));
 		resourceListNode.Name = "resources";
 		resourceListNode.ImageKey = resourceListNode.SelectedImageKey = "TreeItem_ResourceList";
 
@@ -145,7 +145,7 @@ public partial class PackageView : Form
 			};
 		}
 
-		var messageResponseListNode = treeView1.Nodes.Add("消息响应");
+		var messageResponseListNode = treeView1.Nodes.Add(EditorStrings.T("消息响应","Message responses"));
 		messageResponseListNode.Name = "messages";
 		messageResponseListNode.ImageKey = messageResponseListNode.SelectedImageKey = "TreeItem_Message";
 		foreach (var messageResponses in package.MessageResponses)
@@ -156,7 +156,7 @@ public partial class PackageView : Form
 			messageResponseNode.Tag = messageResponses;
 		}
 
-		var messageDefinitionsListNode = treeView1.Nodes.Add("消息定义");
+		var messageDefinitionsListNode = treeView1.Nodes.Add(EditorStrings.T("消息定义","Message definitions"));
 		messageDefinitionsListNode.Name = "definitions";
 		messageDefinitionsListNode.ImageKey = messageDefinitionsListNode.SelectedImageKey = "TreeItem_Message";
 		foreach (var messageDefinitions in package.MessageDefinitions)
@@ -166,7 +166,7 @@ public partial class PackageView : Form
 			messageDefinitionsNode.Tag = messageDefinitions;
 		}
 
-		var messageTargetsNodeList = treeView1.Nodes.Add("消息目标");
+		var messageTargetsNodeList = treeView1.Nodes.Add(EditorStrings.T("消息目标","Message targets"));
 		messageTargetsNodeList.Name = "targets";
 		messageTargetsNodeList.ImageKey = messageTargetsNodeList.SelectedImageKey = "TreeItem_Message";
 		foreach (var messageTargetsLists in package.MessageTargetLists)
@@ -217,7 +217,7 @@ public partial class PackageView : Form
 			_ => "TreeItem_GenericObject"
 		};
 
-		var nodeText = PackageViewExtensions.GetObjectText(feObj) + (feObj.Flags.HasFlag(ObjectFlags.Invisible) ? "（隐藏）" : "");
+		var nodeText = PackageViewExtensions.GetObjectText(feObj) + (feObj.Flags.HasFlag(ObjectFlags.Invisible) ? EditorStrings.T("（隐藏）"," (hidden)") : "");
 		var objTreeNode = collection.Add(nodeText);
 		objTreeNode.Tag = viewNode;
 		objTreeNode.Name = PackageViewExtensions.GetObjectTreeKey(feObj);
@@ -415,9 +415,9 @@ public partial class PackageView : Form
 		treeView1.SelectedNode = null;
 		viewOutput.SelectedNode = null;
 		if ((_boundDocument ?? ActiveDocument) is { } owner) owner.SelectedGuid = null;
-		LblItemIndex.Text = "索引：00000";
-		LblChildsCount.Text = "子对象：" + (_currentPackage?.Objects.Count(x => x.Parent == null) ?? 0).ToString("D5")
-			+ " | 总计：" + (_currentPackage?.Objects.Count ?? 0);
+		LblItemIndex.Text = EditorStrings.T("索引：00000","Index: 00000");
+		LblChildsCount.Text = string.Format(EditorStrings.T("子对象：{0}","Children: {0}"), (_currentPackage?.Objects.Count(x => x.Parent == null) ?? 0).ToString("D5"))
+			+ EditorStrings.T(" | 总计："," | Total: ") + (_currentPackage?.Objects.Count ?? 0);
 		SetPropertyTarget(null);
 		treeView1.Invalidate();
 	}
@@ -437,10 +437,10 @@ public partial class PackageView : Form
 			viewOutput.PrepareLayout();
 			viewOutput.SelectedNode = viewNode;
 			var wrappedObject = viewNode.GetObject();
-			LblItemIndex.Text = "索引：" + _currentPackage.Objects.IndexOf(wrappedObject).ToString("D5");
+			LblItemIndex.Text = string.Format(EditorStrings.T("索引：{0}","Index: {0}"), _currentPackage.Objects.IndexOf(wrappedObject).ToString("D5"));
 			if (wrappedObject is Group)
-				LblChildsCount.Text = "子对象：" + _currentPackage.Objects.Where(x => wrappedObject.NameHash == x.Parent?.NameHash && wrappedObject.Guid == x.Parent?.Guid).Count().ToString("D5")
-					 + " | 总计：" + CountChildren(wrappedObject);
+				LblChildsCount.Text = string.Format(EditorStrings.T("子对象：{0}","Children: {0}"), _currentPackage.Objects.Where(x => wrappedObject.NameHash == x.Parent?.NameHash && wrappedObject.Guid == x.Parent?.Guid).Count().ToString("D5"))
+					 + EditorStrings.T(" | 总计："," | Total: ") + CountChildren(wrappedObject);
 			SetPropertyTarget(wrappedObject switch
 			{
 				Text t => new TextObjectViewWrapper(t, AppService.Instance.HashResolver),
@@ -591,7 +591,7 @@ public partial class PackageView : Form
 		{
 			var viewNode = (RenderTreeNode)hit_node.Parent.Tag;
 
-			toggleScriptMenuItem.Text = viewOutput.IsPreviewOf(viewNode.GetObject(), script.Id) ? "回到初始布局" : "播放";
+			toggleScriptMenuItem.Text = viewOutput.IsPreviewOf(viewNode.GetObject(), script.Id) ? EditorStrings.T("回到初始布局","Back to initial layout") : EditorStrings.T("播放","Play");
 
 			scriptContextMenu.Show(treeView1, ctxPoint);
 		}
@@ -683,23 +683,26 @@ public partial class PackageView : Form
 		try { report = ObjectDeletion.Scan(_currentPackage, selectedObject); }
 		catch (Exception error)
 		{
-			MessageBox.Show(this, error.Message, "无法检查引用", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+			MessageBox.Show(this, error.Message, EditorStrings.T("无法检查引用","Cannot check references"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
 			return;
 		}
 
 		var lines = new List<string>();
-		if (report.MessageTargetCount > 0) lines.Add($"消息目标引用：{report.MessageTargetCount}");
-		if (report.MessageResponseCount > 0) lines.Add($"消息响应引用：{report.MessageResponseCount}");
-		if (report.ScriptEventCount > 0) lines.Add($"脚本事件引用：{report.ScriptEventCount}");
+		if (report.MessageTargetCount > 0) lines.Add(string.Format(EditorStrings.T("消息目标引用：{0}","Message target references: {0}"), report.MessageTargetCount));
+		if (report.MessageResponseCount > 0) lines.Add(string.Format(EditorStrings.T("消息响应引用：{0}","Message response references: {0}"), report.MessageResponseCount));
+		if (report.ScriptEventCount > 0) lines.Add(string.Format(EditorStrings.T("脚本事件引用：{0}","Script event references: {0}"), report.ScriptEventCount));
 
 		var removeScriptEvents = false;
 		if (report.Total > 0)
 		{
-			var text = $"要删除的对象仍被引用：\n\n{string.Join("\n", lines)}\n\n" +
+			var text = EditorStrings.T("要删除的对象仍被引用：\n\n","The object to delete is still referenced:\n\n") +
+				string.Join("\n", lines) + "\n\n" +
 				(report.ScriptEventCount > 0
-					? "继续会移除这些消息/脚本事件引用，可能改变动画或消息行为。"
-					: "继续会清理这些消息引用，避免游戏闪退。");
-			var answer = MessageBox.Show(this, text, "删除有引用的对象",
+					? EditorStrings.T("继续会移除这些消息/脚本事件引用，可能改变动画或消息行为。",
+						"Continuing removes these message/script event references and may change animation or message behaviour.")
+					: EditorStrings.T("继续会清理这些消息引用，避免游戏闪退。",
+						"Continuing cleans up these message references to avoid a game crash."));
+			var answer = MessageBox.Show(this, text, EditorStrings.T("删除有引用的对象","Delete referenced object"),
 				MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
 			if (answer != DialogResult.Yes) return;
 			removeScriptEvents = report.ScriptEventCount > 0;
@@ -712,7 +715,7 @@ public partial class PackageView : Form
 		}
 		catch (Exception error)
 		{
-			MessageBox.Show(this, error.Message, "无法删除", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+			MessageBox.Show(this, error.Message, EditorStrings.T("无法删除","Cannot delete"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
 			return;
 		}
 		CurrentPackageWasModified(parentKey);
@@ -802,7 +805,7 @@ public partial class PackageView : Form
 		_packageViewExtensions.ObjectSelected = selectedObject;
 		_packageViewExtensions.ShouldCopyObject = false;
 		MarkCutObject(selectedObject);
-		_statusLeft.Text = "已剪切对象（树中标 ✂）；选择目标组后按 Ctrl+V。";
+		_statusLeft.Text = EditorStrings.T("已剪切对象（树中标 ✂）；选择目标组后按 Ctrl+V。","Object cut (marked ✂ in the tree); select a target group and press Ctrl+V.");
 	}
 
 	private void copyToolStripMenuItem_Click(object sender, EventArgs e)
@@ -814,7 +817,7 @@ public partial class PackageView : Form
 		ClearCutMarker();
 		_packageViewExtensions.ObjectSelected = selectedObject;
 		_packageViewExtensions.ShouldCopyObject = true;
-		_statusLeft.Text = "已复制对象；选择目标组后按 Ctrl+V。";
+		_statusLeft.Text = EditorStrings.T("已复制对象；选择目标组后按 Ctrl+V。","Object copied; select a target group and press Ctrl+V.");
 	}
 
 	private void pasteToolStripMenuItem_Click(object sender, EventArgs e)
@@ -831,13 +834,13 @@ public partial class PackageView : Form
 		{
 			if (ReferenceEquals(clipboard, target))
 				return;
-			PerformEdit("粘贴对象", () =>
+			PerformEdit(EditorStrings.T("粘贴对象","Paste object"), () =>
 			{
 				var index = parent == null
 					? _currentPackage.Objects.Count
 					: _currentPackage.Objects.IndexOf(_packageViewExtensions.FindLastChild(parent)) + 1;
 				var copy = _packageViewExtensions.CopyObject(clipboard, parent, index);
-				if (copy is null) throw new InvalidOperationException("无法粘贴对象（名称冲突或资源无效）。");
+				if (copy is null) throw new InvalidOperationException(EditorStrings.T("无法粘贴对象（名称冲突或资源无效）。","The object cannot be pasted (name conflict or invalid resource)."));
 				AppService.Instance.HashResolver.AddUserKey(copy.Name, copy.NameHash);
 				(_boundDocument ?? ActiveDocument)!.SelectedGuid = copy.Guid;
 			});
@@ -847,18 +850,18 @@ public partial class PackageView : Form
 
 		if (ReferenceEquals(clipboard, target))
 		{
-			_statusLeft.Text = "已剪切对象；请选择目标组或根级对象，再按 Ctrl+V。";
+			_statusLeft.Text = EditorStrings.T("已剪切对象；请选择目标组或根级对象，再按 Ctrl+V。","Object cut; select a target group or a root-level object, then press Ctrl+V.");
 			return;
 		}
 		if (ReferenceEquals(clipboard.Parent, parent))
 		{
-			_statusLeft.Text = "对象已经在目标组中。";
+			_statusLeft.Text = EditorStrings.T("对象已经在目标组中。","The object is already in the target group.");
 			_packageViewExtensions.ObjectSelected = null;
 			ClearCutMarker();
 			return;
 		}
 
-		MoveObjectToGroup(clipboard, parent, "剪切粘贴");
+		MoveObjectToGroup(clipboard, parent, EditorStrings.T("剪切粘贴","Cut and paste"));
 		_packageViewExtensions.ObjectSelected = null;
 		ClearCutMarker();
 	}

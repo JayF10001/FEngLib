@@ -136,7 +136,7 @@ internal sealed class DocumentWorkspace
     public IEnumerable<WorkspaceFile> Files => _groups.SelectMany(g => g.Files);
     public WorkspaceDocument Active { get; private set; }
     public WorkspaceGroup CurrentGroup { get; private set; }
-    public string StatusMessage { get; set; } = "就绪";
+    public string StatusMessage { get; set; } = EditorStrings.T("就绪", "Ready");
 
     public int FileCount => _groups.Sum(g => g.Files.Count);
     public int DirtyCount => _documents.Count(d => d.IsDirty);
@@ -184,19 +184,19 @@ internal sealed class DocumentWorkspace
 
             if (fullPath.EndsWith(".source.json", StringComparison.OrdinalIgnoreCase))
             {
-                result.Rejected.Add(new KeyValuePair<string, string>(fullPath, "来源记录不是 FNG 文档。"));
+                result.Rejected.Add(new KeyValuePair<string, string>(fullPath, EditorStrings.T("来源记录不是 FNG 文档。","A source record is not an FNG document.")));
                 continue;
             }
 
             if (Directory.Exists(fullPath))
             {
-                result.Rejected.Add(new KeyValuePair<string, string>(fullPath, "这是目录，不是 FNG 文件。"));
+                result.Rejected.Add(new KeyValuePair<string, string>(fullPath, EditorStrings.T("这是目录，不是 FNG 文件。","This is a folder, not an FNG file.")));
                 continue;
             }
 
             if (!File.Exists(fullPath))
             {
-                result.Rejected.Add(new KeyValuePair<string, string>(fullPath, "文件不存在。"));
+                result.Rejected.Add(new KeyValuePair<string, string>(fullPath, EditorStrings.T("文件不存在。","The file does not exist.")));
                 continue;
             }
 
@@ -221,7 +221,7 @@ internal sealed class DocumentWorkspace
         }
 
         if (group != null) CurrentGroup = group;
-        StatusMessage = $"加入工作区 {result.Added.Count} 个文件（工作区共 {FileCount} 个）";
+        StatusMessage = string.Format(EditorStrings.T("加入工作区 {0} 个文件（工作区共 {1} 个）","Added {0} files to the workspace ({1} in total)"), result.Added.Count, FileCount);
         if (result.Added.Count > 0 || result.Rejected.Count > 0) Changed?.Invoke(this, EventArgs.Empty);
         return result;
     }
@@ -318,7 +318,7 @@ internal sealed class DocumentWorkspace
                 document = new WorkspaceDocument(file.Path, file.IsJson);
                 if (!TryLoad(document, reportError: false))
                 {
-                    errors.Add($"{file.Caption}：{document.LoadError}");
+                    errors.Add($"{file.Caption}{EditorStrings.T("："," : ")}{document.LoadError}");
                     failed++;
                     continue;
                 }
@@ -328,7 +328,7 @@ internal sealed class DocumentWorkspace
             }
             else if (!document.IsLoaded && !TryLoad(document, reportError: false))
             {
-                errors.Add($"{file.Caption}：{document.LoadError}");
+                errors.Add($"{file.Caption}{EditorStrings.T("："," : ")}{document.LoadError}");
                 failed++;
                 continue;
             }
@@ -343,7 +343,7 @@ internal sealed class DocumentWorkspace
             failed++;
         }
 
-        if (errors.Count > 0) _prompts.ShowError("自动打开失败", JoinErrors(errors));
+        if (errors.Count > 0) _prompts.ShowError(EditorStrings.T("自动打开失败","Automatic open failed"), JoinErrors(errors));
         return null;
     }
 
@@ -420,7 +420,7 @@ internal sealed class DocumentWorkspace
     {
         if (document?.Package == null)
         {
-            StatusMessage = "没有可保存的文档";
+            StatusMessage = EditorStrings.T("没有可保存的文档","There is no document to save");
             return false;
         }
         if (document.Project != null) return _prompts.SaveContainerProject(chooseTarget);
@@ -439,8 +439,9 @@ internal sealed class DocumentWorkspace
         var owner = FindDocument(path);
         if (owner != null && !ReferenceEquals(owner, document))
         {
-            _prompts.ShowError("保存失败",
-                $"目标文件已在另一个标签页中打开：\n{path}\n\n请改用其他文件名，避免覆盖另一份文档及其未保存修改。");
+            _prompts.ShowError(EditorStrings.T("保存失败","Save failed"),
+                EditorStrings.T("目标文件已在另一个标签页中打开：\n","The target file is already open in another tab:\n") + path +
+                EditorStrings.T("\n\n请改用其他文件名，避免覆盖另一份文档及其未保存修改。","\n\nUse a different file name to avoid overwriting the other document and its unsaved changes."));
             return false;
         }
 
@@ -449,7 +450,7 @@ internal sealed class DocumentWorkspace
         Saving?.Invoke(this, save);
         if (!string.IsNullOrWhiteSpace(save.Error))
         {
-            _prompts.ShowError("保存尚未开始", save.Error);
+            _prompts.ShowError(EditorStrings.T("保存尚未开始","The save has not started"), save.Error);
             return false;
         }
         if (!_prompts.WritePackage(document, path, isJson, offerOpenFolder: chooseTarget))
@@ -462,8 +463,9 @@ internal sealed class DocumentWorkspace
         save.Succeeded = true;
         SaveFinished?.Invoke(this, save);
         Saved?.Invoke(this, document);
-        StatusMessage = $"已保存 {Path.GetFileName(path)}" + (save.Warning == null ? "" : "；" + save.Warning);
-        if (save.Warning != null) _prompts.ShowError("FNG 已保存，容器登记需要处理", save.Warning);
+        StatusMessage = string.Format(EditorStrings.T("已保存 {0}","Saved {0}"), Path.GetFileName(path)) +
+                        (save.Warning == null ? "" : EditorStrings.T("；","; ") + save.Warning);
+        if (save.Warning != null) _prompts.ShowError(EditorStrings.T("FNG 已保存，容器登记需要处理","The FNG was saved; the container ledger needs attention"), save.Warning);
         if (!PathEquals(previousPath, path) && TrackSavedCopy(previousPath, document))
             Changed?.Invoke(this, EventArgs.Empty);
         StateChanged?.Invoke(this, EventArgs.Empty);
@@ -476,7 +478,7 @@ internal sealed class DocumentWorkspace
     {
         if (document == null) return false;
         if (confirmDiscard && document.IsDirty &&
-            !_prompts.ConfirmDiscard(document, "重新读取会丢弃当前标签页的未保存修改，是否继续？"))
+            !_prompts.ConfirmDiscard(document, EditorStrings.T("重新读取会丢弃当前标签页的未保存修改，是否继续？","Reloading discards the unsaved changes in this tab. Continue?")))
             return false;
 
         Package package;
@@ -487,13 +489,14 @@ internal sealed class DocumentWorkspace
         catch (Exception error)
         {
             document.RecordLoadFailure(error);
-            _prompts.ShowError("重新读取失败", $"{document.Location}\n\n{error.Message}\n\n已保留当前模型与未保存修改。");
+            _prompts.ShowError(EditorStrings.T("重新读取失败","Reload failed"), $"{document.Location}\n\n{error.Message}\n\n" +
+                EditorStrings.T("已保留当前模型与未保存修改。","The current model and unsaved changes were kept."));
             return false;
         }
 
         if (!TryReplaceModel(document, package)) return false;
         StateChanged?.Invoke(this, EventArgs.Empty);
-        StatusMessage = $"已重新读取 {document.CaptionName}";
+        StatusMessage = string.Format(EditorStrings.T("已重新读取 {0}","Reloaded {0}"), document.CaptionName);
         return true;
     }
 
@@ -526,7 +529,7 @@ internal sealed class DocumentWorkspace
             if (ReferenceEquals(CurrentGroup, group)) CurrentGroup = _groups.LastOrDefault();
         }
 
-        StatusMessage = $"已从工作区移除 {file.Caption}";
+        StatusMessage = string.Format(EditorStrings.T("已从工作区移除 {0}","Removed {0} from the workspace"), file.Caption);
         Changed?.Invoke(this, EventArgs.Empty);
         return true;
     }
@@ -564,7 +567,8 @@ internal sealed class DocumentWorkspace
                 try { ActiveChanged?.Invoke(this, document); }
                 catch (Exception) { /* Keep the original binding error. */ }
             }
-            _prompts.ShowError("重新绑定失败", $"{document.Location}\n\n{error.Message}\n\n已保留原模型及未保存修改。");
+            _prompts.ShowError(EditorStrings.T("重新绑定失败","Rebinding failed"), $"{document.Location}\n\n{error.Message}\n\n" +
+                EditorStrings.T("已保留原模型及未保存修改。","The previous model and unsaved changes were kept."));
             return false;
         }
     }
@@ -580,7 +584,7 @@ internal sealed class DocumentWorkspace
         {
             document.RecordLoadFailure(error);
             if (reportError)
-                _prompts.ShowError("无法打开文档", $"{document.Location}\n\n{error.Message}");
+                _prompts.ShowError(EditorStrings.T("无法打开文档","Cannot open the document"), $"{document.Location}\n\n{error.Message}");
             return false;
         }
     }
@@ -596,7 +600,7 @@ internal sealed class DocumentWorkspace
         catch (Exception error)
         {
             Active = previous;
-            _prompts.ShowError("切换页面失败", $"{document?.Location ?? "工作区"}\n\n{error.Message}");
+            _prompts.ShowError(EditorStrings.T("切换页面失败","Cannot switch page"), $"{document?.Location ?? EditorStrings.T("工作区","Workspace")}\n\n{error.Message}");
             try { ActiveChanged?.Invoke(this, previous); }
             catch (Exception) { /* the editor is already unusable; keep the original error visible */ }
             return false;
@@ -609,7 +613,7 @@ internal sealed class DocumentWorkspace
     private bool ConfirmClose(WorkspaceDocument document)
     {
         if (!document.IsDirty) return true;
-        var reason = document.Project == null ? "关闭前是否保存对当前文档的修改？" : "关闭标签前是否保存容器工程？";
+        var reason = document.Project == null ? EditorStrings.T("关闭前是否保存对当前文档的修改？","Save the changes to this document before closing?") : EditorStrings.T("关闭标签前是否保存容器工程？","Save the container project before closing the tab?");
         switch (_prompts.AskToSave(document, reason))
         {
             case SavePromptResult.Cancel:
@@ -628,7 +632,7 @@ internal sealed class DocumentWorkspace
         var group = FindFile(previousPath) is { } previous ? GroupOf(previous) : CurrentGroup;
         if (group == null)
         {
-            group = new WorkspaceGroup("另存的文档");
+            group = new WorkspaceGroup(EditorStrings.T("另存的文档","Saved documents"));
             _groups.Add(group);
         }
 
@@ -653,7 +657,7 @@ internal sealed class DocumentWorkspace
         const int limit = 6;
         var text = string.Join("\n", errors.Take(limit));
         if (errors.Count > limit)
-            text += $"\n… 其余 {errors.Count - limit} 个文件无法解析，已跳过。";
+            text += string.Format(EditorStrings.T("\n… 其余 {0} 个文件无法解析，已跳过。","\n… {0} more files could not be parsed and were skipped."), errors.Count - limit);
         return text;
     }
 }

@@ -32,7 +32,7 @@ public partial class PackageView
     private void InitializeEditorWorkbench()
     {
         _simpleTree=ViewerSettings.Load().SimpleTree;
-        FileMenuItem.Text="文件(&F)";
+        FileMenuItem.Text=EditorStrings.T("文件(&F)","&File");
         treeView1.HideSelection=false;
         treeView1.DrawMode=TreeViewDrawMode.OwnerDrawText;
         treeView1.DrawNode+=(_,e)=>
@@ -77,7 +77,7 @@ public partial class PackageView
             var document=_boundDocument??ActiveDocument;
             if(document?.History==null)return;
             if(!commit) document.History.CancelPending();
-            else if(document.History.Commit("画布变换"))
+            else if(document.History.Commit(EditorStrings.T("画布变换","Canvas transform")))
             {
                 _workspace.MarkDirty(document);
                 RefreshAfterInPlaceEdit(document);
@@ -88,16 +88,16 @@ public partial class PackageView
         viewOutput.PreviewViewportChanged+=(_,_)=>
         {
             if(_zoomChoice==null || _zoomChoice.ComboBox.ContainsFocus)return;
-            _syncingZoom=true;_zoomChoice.Text=viewOutput.Fit?"适应":$"{viewOutput.Zoom*100:0}%";_syncingZoom=false;
+            _syncingZoom=true;_zoomChoice.Text=viewOutput.Fit?EditorStrings.T("适应","Fit"):$"{viewOutput.Zoom*100:0}%";_syncingZoom=false;
         };
         viewOutput.PreviewStateChanged+=UpdatePackagePreviewControls;
         _workspace.StateChanged+=(_,_)=>UpdateHistoryButtons();
         _workspace.ActiveChanged+=(_,_)=>UpdateHistoryButtons();
         _workspace.Saving+=(_,_)=>{ValidateChildren();viewOutput.CancelInteraction();};
 
-        var edit=new ToolStripMenuItem("编辑(&E)");
-        _undoItem=new ToolStripMenuItem("撤销",null,(_,_)=>HistoryStep(false));
-        _redoItem=new ToolStripMenuItem("重做",null,(_,_)=>HistoryStep(true));
+        var edit=new ToolStripMenuItem(EditorStrings.T("编辑(&E)","&Edit"));
+        _undoItem=new ToolStripMenuItem(EditorStrings.T("撤销","Undo"),null,(_,_)=>HistoryStep(false));
+        _redoItem=new ToolStripMenuItem(EditorStrings.T("重做","Redo"),null,(_,_)=>HistoryStep(true));
         _undoItem.ShortcutKeyDisplayString="Ctrl+Z";_redoItem.ShortcutKeyDisplayString="Ctrl+Y";
         ToolStripMenuItem ShortcutItem(string text,string display,EventHandler handler)
         {
@@ -107,10 +107,10 @@ public partial class PackageView
         edit.DropDownItems.AddRange(new ToolStripItem[]
         {
             _undoItem,_redoItem,new ToolStripSeparator(),
-            ShortcutItem("复制对象","Ctrl+C",copyToolStripMenuItem_Click),
-            ShortcutItem("剪切对象","Ctrl+X",cutToolStripMenuItem_Click),
-            ShortcutItem("粘贴对象","Ctrl+V",pasteToolStripMenuItem_Click),
-            ShortcutItem("删除对象","Backspace",deleteToolStripMenuItem_Click)
+            ShortcutItem(EditorStrings.T("复制对象","Copy object"),"Ctrl+C",copyToolStripMenuItem_Click),
+            ShortcutItem(EditorStrings.T("剪切对象","Cut object"),"Ctrl+X",cutToolStripMenuItem_Click),
+            ShortcutItem(EditorStrings.T("粘贴对象","Paste object"),"Ctrl+V",pasteToolStripMenuItem_Click),
+            ShortcutItem(EditorStrings.T("删除对象","Delete object"),"Backspace",deleteToolStripMenuItem_Click)
         });
         edit.DropDownOpening+=(_,_)=>
         {
@@ -124,21 +124,21 @@ public partial class PackageView
         cutToolStripMenuItem.ShortcutKeys=Keys.None;cutToolStripMenuItem.ShortcutKeyDisplayString="Ctrl+X";
         pasteToolStripMenuItem.ShortcutKeys=Keys.None;pasteToolStripMenuItem.ShortcutKeyDisplayString="Ctrl+V";
         deleteToolStripMenuItem.ShortcutKeys=Keys.None;deleteToolStripMenuItem.ShortcutKeyDisplayString="Backspace";
-        var objects=new ToolStripMenuItem("对象(&O)");
-        var newObjectItem=CreateMenuItem("新建对象…",Keys.Control|Keys.N,(_,_)=>CreateObject());
+        var objects=new ToolStripMenuItem(EditorStrings.T("对象(&O)","&Object"));
+        var newObjectItem=CreateMenuItem(EditorStrings.T("新建对象…","New object…"),Keys.Control|Keys.N,(_,_)=>CreateObject());
         newObjectItem.ShortcutKeyDisplayString="Ctrl+N";objects.DropDownItems.Add(newObjectItem);
-        objects.DropDownItems.Add(CreateMenuItem("复制对象…",Keys.None,duplicateToolStripMenuItem_Click));
-        objects.DropDownItems.Add(CreateMenuItem("批量复制…",Keys.None,duplicateUntilToolStripMenuItem_Click));
-        var renameItem=CreateMenuItem("重命名…",Keys.None,renameToolStripMenuItem_Click);
+        objects.DropDownItems.Add(CreateMenuItem(EditorStrings.T("复制对象…","Duplicate object…"),Keys.None,duplicateToolStripMenuItem_Click));
+        objects.DropDownItems.Add(CreateMenuItem(EditorStrings.T("批量复制…","Duplicate until…"),Keys.None,duplicateUntilToolStripMenuItem_Click));
+        var renameItem=CreateMenuItem(EditorStrings.T("重命名…","Rename…"),Keys.None,renameToolStripMenuItem_Click);
         renameItem.ShortcutKeyDisplayString="Ctrl+R";objects.DropDownItems.Add(renameItem);
-        var deleteItem=CreateMenuItem("删除",Keys.None,deleteToolStripMenuItem_Click);
+        var deleteItem=CreateMenuItem(EditorStrings.T("删除","Delete"),Keys.None,deleteToolStripMenuItem_Click);
         deleteItem.ShortcutKeyDisplayString="Backspace";objects.DropDownItems.Add(deleteItem);
         objects.DropDownItems.Add(new ToolStripSeparator());
-        objects.DropDownItems.Add(ShortcutItem("复制对象到剪贴板","Ctrl+C",copyToolStripMenuItem_Click));
-        objects.DropDownItems.Add(ShortcutItem("剪切对象","Ctrl+X",cutToolStripMenuItem_Click));
-        objects.DropDownItems.Add(ShortcutItem("粘贴对象","Ctrl+V",pasteToolStripMenuItem_Click));
+        objects.DropDownItems.Add(ShortcutItem(EditorStrings.T("复制对象到剪贴板","Copy object to clipboard"),"Ctrl+C",copyToolStripMenuItem_Click));
+        objects.DropDownItems.Add(ShortcutItem(EditorStrings.T("剪切对象","Cut object"),"Ctrl+X",cutToolStripMenuItem_Click));
+        objects.DropDownItems.Add(ShortcutItem(EditorStrings.T("粘贴对象","Paste object"),"Ctrl+V",pasteToolStripMenuItem_Click));
         objects.DropDownItems.Add(new ToolStripSeparator());
-        objects.DropDownItems.Add(CreateMenuItem("移动到组…",Keys.None,(_,_)=>MoveSelectedObjectToGroup()));
+        objects.DropDownItems.Add(CreateMenuItem(EditorStrings.T("移动到组…","Move to group…"),Keys.None,(_,_)=>MoveSelectedObjectToGroup()));
         objects.DropDownOpening+=(_,_)=>
         {
             objects.DropDownItems[0].Enabled=_currentPackage!=null;
@@ -146,32 +146,42 @@ public partial class PackageView
             foreach(ToolStripItem item in objects.DropDownItems.Cast<ToolStripItem>().Skip(1))
                 item.Enabled=hasObject;
         };
-        var view=new ToolStripMenuItem("视图(&V)");
-        var treeMode=new ToolStripMenuItem("简洁对象树"){CheckOnClick=true,Checked=_simpleTree};
+        var view=new ToolStripMenuItem(EditorStrings.T("视图(&V)","&View"));
+        var treeMode=new ToolStripMenuItem(EditorStrings.T("简洁对象树","Compact object tree")){CheckOnClick=true,Checked=_simpleTree};
         treeMode.CheckedChanged+=(_,_)=>SwitchTree(treeMode.Checked);view.DropDownItems.Add(treeMode);
-        var dark=new ToolStripMenuItem("深色主题"){CheckOnClick=true,Checked=EditorTheme.Dark};
+        var dark=new ToolStripMenuItem(EditorStrings.T("深色主题","Dark theme")){CheckOnClick=true,Checked=EditorTheme.Dark};
         dark.CheckedChanged+=(_,_)=>{EditorTheme.Dark=dark.Checked;ApplyEditorTheme();SaveLayoutState();};view.DropDownItems.Add(dark);
-        view.DropDownItems.Add(CreateMenuItem("适应窗口",Keys.Control|Keys.D0,(_,_)=>viewOutput.FitToWindow()));
+        view.DropDownItems.Add(CreateMenuItem(EditorStrings.T("适应窗口","Fit to window"),Keys.Control|Keys.D0,(_,_)=>viewOutput.FitToWindow()));
         view.DropDownItems.Add(CreateMenuItem("100%",Keys.Control|Keys.D1,(_,_)=>viewOutput.SetZoom(1)));
         view.DropDownItems.Add(new ToolStripSeparator());
-        view.DropDownItems.Add(CreateMenuItem("贴图来源…",Keys.None,(_,_)=>ConfigureTextureSources()));
+        view.DropDownItems.Add(CreateMenuItem(EditorStrings.T("贴图来源…","Texture sources…"),Keys.None,(_,_)=>ConfigureTextureSources()));
         view.DropDownItems.Add(_containerIndexMenu);
-        var help=new ToolStripMenuItem("帮助(&H)");
-        help.DropDownItems.Add("操作说明",null,(_,_)=>MessageBox.Show(this,
+        BuildLanguageMenu(view);
+        var help=new ToolStripMenuItem(EditorStrings.T("帮助(&H)","&Help"));
+        help.DropDownItems.Add(EditorStrings.T("操作说明","Controls"),null,(_,_)=>MessageBox.Show(this,
+            EditorStrings.T(
             "滚轮：鼠标中心缩放；中键：平移；Alt+点击：轮换重叠对象\n"+
             "V/W/R/E/H：选择/移动/缩放/旋转/平移；方向键：移动 1，Shift：10\n"+
             "Ctrl+C/X/V：复制/剪切/粘贴；Backspace：删除；对象树可直接拖到目标组\n"+
             "角点等比缩放，边点单轴缩放；Shift+旋转：15°吸附\n"+
             "Esc：取消拖动或输入；Ctrl+Z/Y：撤销/重做\n"+
             "布局变换同步作用于全部已有脚本。开始编辑会回到 INIT 第 0 帧。\n"+
-            "高级页可编辑原始字段。文件保存与容器写回不属于撤销范围。","操作说明"));
+            "高级页可编辑原始字段。文件保存与容器写回不属于撤销范围。",
+            "Wheel: zoom around the pointer; middle button: pan; Alt+click: cycle overlapping objects\n"+
+            "V/W/R/E/H: select/move/scale/rotate/pan; arrow keys: move by 1, Shift: by 10\n"+
+            "Ctrl+C/X/V: copy/cut/paste; Backspace: delete; drag object-tree nodes onto a target group\n"+
+            "Corner handles scale proportionally, edge handles scale one axis; Shift+rotate: snap to 15°\n"+
+            "Esc: cancel dragging or input; Ctrl+Z/Y: undo/redo\n"+
+            "Layout changes also update every existing script. Editing starts at INIT frame 0.\n"+
+            "The advanced page edits raw fields. File saving and container write-back are not undoable."),
+            EditorStrings.T("操作说明","Controls")));
         help.DropDownItems.Add(new ToolStripSeparator());
-        help.DropDownItems.Add("关于 FEngEditor…",null,(_,_)=>ShowAbout());
+        help.DropDownItems.Add(EditorStrings.T("关于 FEngEditor…","About FEngEditor…"),null,(_,_)=>ShowAbout());
         menuStrip1.Items.AddRange(new ToolStripItem[]{edit,objects,view,_toolsMenu,help});
         BuildCanvasTools();
-        var createContext=new ToolStripMenuItem("新建对象…",null,(_,_)=>CreateObject());
+        var createContext=new ToolStripMenuItem(EditorStrings.T("新建对象…","New object…"),null,(_,_)=>CreateObject());
         objectContextMenu.Items.Insert(0,createContext);
-        objectContextMenu.Items.Add(CreateMenuItem("移动到组…",Keys.None,(_,_)=>MoveSelectedObjectToGroup()));
+        objectContextMenu.Items.Add(CreateMenuItem(EditorStrings.T("移动到组…","Move to group…"),Keys.None,(_,_)=>MoveSelectedObjectToGroup()));
         objectContextMenu.Opening+=(_,_)=>EditorTheme.Apply(objectContextMenu);
         treeView1.AllowDrop=true;
         treeView1.ItemDrag+=TreeItemDrag;
@@ -186,43 +196,52 @@ public partial class PackageView
         _canvasTools=new ToolStrip{Dock=DockStyle.Top,GripStyle=ToolStripGripStyle.Hidden,AutoSize=true,
             CanOverflow=false,LayoutStyle=ToolStripLayoutStyle.Flow,Padding=new Padding(4,3,4,3)};
         ((FlowLayoutSettings)_canvasTools.LayoutSettings).WrapContents=true;
-        _packagePlayButton=new ToolStripButton("全体预览 30 秒",null,(_,_)=>viewOutput.StartPackagePreview(DisplayedPackage));
-        _packagePauseButton=new ToolStripButton("暂停",null,(_,_)=>
+        _packagePlayButton=new ToolStripButton(EditorStrings.T("全体预览 30 秒","Preview all for 30 s"),null,(_,_)=>viewOutput.StartPackagePreview(DisplayedPackage));
+        _packagePauseButton=new ToolStripButton(EditorStrings.T("暂停","Pause"),null,(_,_)=>
         {if(viewOutput.PreviewPlaying)viewOutput.PausePreview();else viewOutput.ResumePreview();});
-        _packageResetButton=new ToolStripButton("初始布局",null,(_,_)=>viewOutput.ResetPreview());
+        _packageResetButton=new ToolStripButton(EditorStrings.T("初始布局","Initial layout"),null,(_,_)=>viewOutput.ResetPreview());
         _packagePreviewTools.AddRange(new ToolStripItem[]{_packagePlayButton,_packagePauseButton,_packageResetButton,new ToolStripSeparator()});
         _canvasTools.Items.AddRange(_packagePreviewTools.ToArray());
-        foreach(var pair in new[]{("选择",CanvasTool.Select),("移动",CanvasTool.Move),("缩放",CanvasTool.Scale),("旋转",CanvasTool.Rotate),("平移",CanvasTool.Pan)})
+        foreach(var pair in new[]{
+            (EditorStrings.T("选择","Select"),CanvasTool.Select),
+            (EditorStrings.T("移动","Move"),CanvasTool.Move),
+            (EditorStrings.T("缩放","Scale"),CanvasTool.Scale),
+            (EditorStrings.T("旋转","Rotate"),CanvasTool.Rotate),
+            (EditorStrings.T("平移","Pan"),CanvasTool.Pan)})
         {
             var tool=pair.Item2;var b=new ToolStripButton(pair.Item1){Tag=tool,Checked=tool==viewOutput.Tool};
             b.Click+=(_,_)=>SetCanvasTool(tool);_toolButtons.Add(b);_canvasTools.Items.Add(b);
         }
         _editorToolSeparator=new ToolStripSeparator();
         _canvasTools.Items.Add(_editorToolSeparator);
-        _canvasTools.Items.Add("适应",null,(_,_)=>viewOutput.FitToWindow());
+        _canvasTools.Items.Add(EditorStrings.T("适应","Fit"),null,(_,_)=>viewOutput.FitToWindow());
         _canvasTools.Items.Add("100%",null,(_,_)=>viewOutput.SetZoom(1));
         var zoom=new ToolStripComboBox{Width=78,AutoSize=false};_zoomChoice=zoom;
         zoom.Items.AddRange(new object[]{"25%","50%","100%","200%","400%","800%"});
-        zoom.Text="适应";
+        zoom.Text=EditorStrings.T("适应","Fit");
         zoom.KeyDown+=(_,e)=>{if(e.KeyCode==Keys.Enter && float.TryParse(zoom.Text.TrimEnd('%'),out var v)){viewOutput.SetZoom(v/100);e.SuppressKeyPress=true;}};
         zoom.SelectedIndexChanged+=(_,_)=>{if(!_syncingZoom && float.TryParse(zoom.Text.TrimEnd('%'),out var v))viewOutput.SetZoom(v/100);};
         _canvasTools.Items.Add(zoom);
         _canvasTools.Items.Add(new ToolStripSeparator());
-        _canvasTools.Items.Add(new ToolStripLabel("背景"));
-        _backdropChoice=new ToolStripComboBox{Name="canvasBackdropCombo",AccessibleName="背景",
+        _canvasTools.Items.Add(new ToolStripLabel(EditorStrings.T("背景","Backdrop")));
+        _backdropChoice=new ToolStripComboBox{Name="canvasBackdropCombo",AccessibleName=EditorStrings.T("背景","Backdrop"),
             AutoSize=false,Width=Math.Max(78,LogicalToDeviceUnits(92)),
             DropDownStyle=ComboBoxStyle.DropDownList,
-            ToolTipText="工作区背景；实际 FNG 画布固定为黑色"};
+            ToolTipText=EditorStrings.T("工作区背景；实际 FNG 画布固定为黑色","Work-area backdrop; the actual FNG canvas stays black")};
         foreach(var backdrop in new[]{WorkspaceBackdrop.DeepGray,WorkspaceBackdrop.Black,WorkspaceBackdrop.Checkerboard})
             _backdropChoice.Items.Add(CanvasBackdrop.DisplayName(backdrop));
         _backdropChoice.SelectedIndex=0;
-        _backdropChoice.SelectedIndexChanged+=(_,_)=>ApplyWorkspaceBackdrop();
+        _backdropChoice.SelectedIndexChanged+=(_,_)=>{if(!_syncingLanguageChoice)ApplyWorkspaceBackdrop();};
         _canvasTools.Items.Add(_backdropChoice);
         _canvasTools.Items.Add(new ToolStripSeparator());
-        foreach(var label in new[]{"网格","外框","名称","组范围"})
+        var toggles=new (string Label,Action<bool> Apply)[]{
+            (EditorStrings.T("网格","Grid"),on=>viewOutput.ShowGrid=on),
+            (EditorStrings.T("外框","Outlines"),on=>viewOutput.ShowOutlines=on),
+            (EditorStrings.T("名称","Names"),on=>viewOutput.ShowNames=on),
+            (EditorStrings.T("组范围","Group bounds"),on=>viewOutput.ShowGroups=on)};
+        foreach(var toggle in toggles)
         {
-            var b=new ToolStripButton(label){CheckOnClick=true};b.CheckedChanged+=(_,_)=>
-            {if(label=="网格")viewOutput.ShowGrid=b.Checked;else if(label=="外框")viewOutput.ShowOutlines=b.Checked;else if(label=="名称")viewOutput.ShowNames=b.Checked;else viewOutput.ShowGroups=b.Checked;};
+            var b=new ToolStripButton(toggle.Label){CheckOnClick=true};b.CheckedChanged+=(_,_)=>toggle.Apply(b.Checked);
             _canvasTools.Items.Add(b);
         }
         _innerSplit.Panel1.Controls.Add(_canvasTools);_canvasTools.SendToBack();
@@ -246,16 +265,16 @@ public partial class PackageView
         foreach(var item in _packagePreviewTools)item.Visible=files;
         foreach(var item in _toolButtons)item.Visible=!files;
         if(_editorToolSeparator!=null)_editorToolSeparator.Visible=!files;
-        _packagePlayButton.Text=viewOutput.PackagePreviewActive?"重新预览 30 秒":"全体预览 30 秒";
+        _packagePlayButton.Text=viewOutput.PackagePreviewActive?EditorStrings.T("重新预览 30 秒","Preview again for 30 s"):EditorStrings.T("全体预览 30 秒","Preview all for 30 s");
         _packagePlayButton.Enabled=DisplayedPackage!=null;
         _packagePauseButton.Enabled=viewOutput.PackagePreviewActive;
-        _packagePauseButton.Text=viewOutput.PreviewPlaying?"暂停":"继续";
+        _packagePauseButton.Text=viewOutput.PreviewPlaying?EditorStrings.T("暂停","Pause"):EditorStrings.T("继续","Resume");
         _packageResetButton.Enabled=viewOutput.PackagePreviewActive;
-        _packagePlayButton.ToolTipText="每个对象播放一个展示型脚本；隐藏、离场等脚本不自动播放。";
+        _packagePlayButton.ToolTipText=EditorStrings.T("每个对象播放一个展示型脚本；隐藏、离场等脚本不自动播放。","Plays one showcase script per object; hide and outro scripts are not played automatically.");
         if (_workspacePause != null)
         {
             _workspacePause.Enabled = viewOutput.PackagePreviewActive;
-            _workspacePause.Text = viewOutput.PreviewPlaying ? "暂停" : "继续";
+            _workspacePause.Text = viewOutput.PreviewPlaying ? EditorStrings.T("暂停","Pause") : EditorStrings.T("继续","Resume");
         }
     }
     private void SetCanvasTool(CanvasTool tool)
@@ -266,7 +285,7 @@ public partial class PackageView
         ValidateChildren();viewOutput.CancelInteraction();
         using var dialog=new NewFrontendObjectDialog(_currentPackage,viewOutput.SelectedNode?.GetObject());
         if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-        PerformEdit("新建"+ObjectInspector.TypeName(dialog.Kind),()=>
+        PerformEdit(EditorStrings.T("新建对象","Create object"),()=>
         {
             var obj=FrontendObjectFactory.Create(_currentPackage,dialog.Kind,dialog.ObjectName,dialog.ParentObject,dialog.Resource);
             ActiveDocument.SelectedGuid=obj.Guid;
@@ -286,7 +305,7 @@ public partial class PackageView
         catch(Exception ex)
         {
             history.CancelPending();viewOutput.PrepareLayout();
-            MessageBox.Show(this,ex.Message,"无法完成编辑",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            MessageBox.Show(this,ex.Message,EditorStrings.T("无法完成编辑","Unable to apply the edit"),MessageBoxButtons.OK,MessageBoxIcon.Warning);
         }
     }
 
@@ -306,12 +325,13 @@ public partial class PackageView
             mutation();
             history.Commit(label);
             _workspace.MarkDirty(document);
-            RefreshAfterInPlaceEdit(document, label.Contains("资源",StringComparison.Ordinal));
+            RefreshAfterInPlaceEdit(document, label.Contains("资源",StringComparison.Ordinal) ||
+                label.Contains("resource",StringComparison.OrdinalIgnoreCase));
         }
         catch(Exception ex)
         {
             history.CancelPending();viewOutput.PrepareLayout();
-            MessageBox.Show(this,ex.Message,"无法完成编辑",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            MessageBox.Show(this,ex.Message,EditorStrings.T("无法完成编辑","Unable to apply the edit"),MessageBoxButtons.OK,MessageBoxIcon.Warning);
         }
     }
 
@@ -330,7 +350,7 @@ public partial class PackageView
         if(treeView1.SelectedNode?.Tag is not RenderTreeNode node)return;
         var obj=node.GetObject();
         var text=PackageViewExtensions.GetObjectText(obj)
-            +(obj.Flags.HasFlag(ObjectFlags.Invisible)?"（隐藏）":"");
+            +(obj.Flags.HasFlag(ObjectFlags.Invisible)?EditorStrings.T("（隐藏）"," (hidden)"):"");
         if(treeView1.SelectedNode.Text==text)return;
         treeView1.SelectedNode.Text=text;
         treeView1.Invalidate();
@@ -353,8 +373,8 @@ public partial class PackageView
         if(_canvasTools!=null)_canvasTools.Enabled=DisplayedPackage!=null;
         UpdatePackagePreviewControls();
         _undoItem.Enabled=h?.CanUndo==true;_redoItem.Enabled=h?.CanRedo==true;
-        _undoItem.Text="撤销"+(h?.CanUndo==true?" · "+h.UndoLabel:"");
-        _redoItem.Text="重做"+(h?.CanRedo==true?" · "+h.RedoLabel:"");
+        _undoItem.Text=EditorStrings.T("撤销","Undo")+(h?.CanUndo==true?" · "+EditorStrings.Translate(h.UndoLabel):"");
+        _redoItem.Text=EditorStrings.T("重做","Redo")+(h?.CanRedo==true?" · "+EditorStrings.Translate(h.RedoLabel):"");
     }
     private void SwitchTree(bool simple)
     {
@@ -404,7 +424,7 @@ public partial class PackageView
         try
         {
             mutation();
-            document.History.Commit("编辑高级属性");
+            document.History.Commit(EditorStrings.T("编辑高级属性","Edit advanced properties"));
             document.SyncHistoryState();
             _workspace.MarkDirty(document);
             RefreshAfterInPlaceEdit(document);
@@ -453,9 +473,9 @@ public partial class PackageView
                 {
                     var step=(keyData&Keys.Shift)!=0?10:1;
                     var delta=new Vector3(code==Keys.Left?-step:code==Keys.Right?step:0,code==Keys.Up?-step:code==Keys.Down?step:0,0);
-                    PerformEdit("微调位置",()=>
+                    PerformEdit(EditorStrings.T("微调位置","Nudge position"),()=>
                     {
-                        if(!RenderGeometry.TryParentPlaneInverse(node,out var inverse))throw new InvalidOperationException("父变换不可逆。");
+                        if(!RenderGeometry.TryParentPlaneInverse(node,out var inverse))throw new InvalidOperationException(EditorStrings.T("父变换不可逆。","The parent transform is not invertible."));
                         var local=Vector3.TransformNormal(delta,inverse);local.Z=0;
                         ObjectPropertyEditing.SetPosition(node.GetObject(),node.GetObject().Data.Position+local);
                     });
@@ -510,15 +530,15 @@ public partial class PackageView
         if (node == null) return;
         if (node.PoseError != null)
         {
-            MessageBox.Show(this, "对象当前布局无法求值，无法换算父级变换：\n" + node.PoseError,
-                "移动到组", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, EditorStrings.T("对象当前布局无法求值，无法换算父级变换：\n","The current layout of this object cannot be evaluated, so the parent transform cannot be converted:\n") + node.PoseError,
+                EditorStrings.T("移动到组","Move to group"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         var obj = node.GetObject();
         using var dialog = new MoveToGroupDialog(_currentPackage, obj);
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        MoveObjectToGroup(obj, dialog.SelectedParent, "移动到组");
+        MoveObjectToGroup(obj, dialog.SelectedParent, EditorStrings.T("移动到组","Move to group"));
     }
 
     private void MoveObjectToGroup(IObject<ObjectData> obj, IObject<ObjectData> target, string label)
@@ -527,14 +547,14 @@ public partial class PackageView
         if (ReferenceEquals(obj.Parent, target)) return;
         if (target != null && target is not Group)
         {
-            _statusLeft.Text = "只能移动到 Group 或根级。";
+            _statusLeft.Text = EditorStrings.T("只能移动到 Group 或根级。","Objects can only move into a Group or the root.");
             return;
         }
 
         var node = FindRenderNode(_currentRenderTree, obj.Guid);
         if (node?.PoseError != null)
         {
-            MessageBox.Show(this, "对象当前布局无法求值，无法换算父级变换：\n" + node.PoseError,
+            MessageBox.Show(this, EditorStrings.T("对象当前布局无法求值，无法换算父级变换：\n","The current layout of this object cannot be evaluated, so the parent transform cannot be converted:\n") + node.PoseError,
                 label, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -548,9 +568,9 @@ public partial class PackageView
             var oldParentNode = obj.Parent == null ? null : FindRenderNode(_currentRenderTree, obj.Parent.Guid);
             var newParentNode = target == null ? null : FindRenderNode(_currentRenderTree, target.Guid);
             if (obj.Parent != null && oldParentNode == null)
-                throw new InvalidOperationException("找不到旧父级的渲染节点，无法计算父变换。");
+                throw new InvalidOperationException(EditorStrings.T("找不到旧父级的渲染节点，无法计算父变换。","The previous parent has no render node, so the parent transform cannot be calculated."));
             if (target != null && newParentNode == null)
-                throw new InvalidOperationException("找不到目标组的渲染节点，无法计算父变换。");
+                throw new InvalidOperationException(EditorStrings.T("找不到目标组的渲染节点，无法计算父变换。","The target group has no render node, so the parent transform cannot be calculated."));
             var oldParentWorld = oldParentNode?.Transform ?? Matrix4x4.Identity;
             var newParentWorld = newParentNode?.Transform ?? Matrix4x4.Identity;
             ObjectHierarchyEditing.MoveToGroup(_currentPackage, obj, target, oldParentWorld, newParentWorld);
@@ -625,7 +645,7 @@ public partial class PackageView
         if (source == null || !TryGetDropTarget(e, out var target, out var root) || !CanDropNode(source, target, root))
             return;
         var targetObject = root ? null : target.GetObject();
-        MoveObjectToGroup(source.GetObject(), targetObject, "拖放移动到组");
+        MoveObjectToGroup(source.GetObject(), targetObject, EditorStrings.T("拖放移动到组","Move to group by drag"));
     }
 
     private static RenderTreeNode FindRenderNode(IEnumerable<RenderTreeNode> nodes, uint guid)

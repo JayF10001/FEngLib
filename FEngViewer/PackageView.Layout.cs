@@ -135,7 +135,7 @@ public partial class PackageView
     /// </summary>
     private int DesiredLeftMinimum()
     {
-        return Math.Clamp(TextRenderer.MeasureText("搜索节点…", Font).Width + LineHeight * 7,
+        return Math.Clamp(TextRenderer.MeasureText(EditorStrings.T("搜索节点…","Search nodes…"), Font).Width + LineHeight * 7,
             ViewerSettings.MinLeftWidth, 460);
     }
 
@@ -236,8 +236,7 @@ public partial class PackageView
         _innerSplit.Panel1.Controls.Add(viewOutput);
         _innerSplit.Panel1.Controls.Add(_canvasFooter);
         _innerSplit.Panel1.Controls.Add(_expandRightButton);
-        _layoutToolTip.SetToolTip(_previewScaleCombo, "画布比例：保持元素比例，宽屏向左右扩展；画布整体等比缩放并居中显示");
-        _layoutToolTip.SetToolTip(_expandRightButton, "展开属性面板");
+        ApplyLayoutToolTips();
     }
 
     private void BuildPropertyArea()
@@ -245,7 +244,7 @@ public partial class PackageView
         _propertyHeader = new Panel { Dock = DockStyle.Top, Margin = Padding.Empty };
         _propertyTitle = new Label
         {
-            Text = "属性",
+            Text = EditorStrings.T("属性","Properties"),
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
             Padding = new Padding(6, 0, 0, 0),
@@ -271,7 +270,7 @@ public partial class PackageView
         _propertyEmptyLabel = new Label
         {
             Dock = DockStyle.Fill,
-            Text = "未选中对象\r\n在左侧对象树或画布中选择对象以编辑属性",
+            Text = EditorStrings.T("未选中对象\r\n在左侧对象树或画布中选择对象以编辑属性","No object selected\r\nSelect an object in the tree or on the canvas to edit its properties"),
             TextAlign = ContentAlignment.MiddleCenter,
             ForeColor = SystemColors.GrayText,
             BackColor = SystemColors.Window
@@ -288,19 +287,35 @@ public partial class PackageView
         _propertyEmptyLabel.BringToFront();
         BuildWorkspaceDetails();
 
-        _layoutToolTip.SetToolTip(_collapseRightButton, "折叠属性面板，把空间让给预览");
+        ApplyLayoutToolTips();
+    }
+
+    /// <summary>Applies every tooltip owned by the layout shell in the current language.</summary>
+    private void ApplyLayoutToolTips()
+    {
+        if (_layoutToolTip == null) return;
+        if (_previewScaleCombo != null)
+            _layoutToolTip.SetToolTip(_previewScaleCombo,
+                EditorStrings.T("画布比例：保持元素比例，宽屏向左右扩展；画布整体等比缩放并居中显示",
+                    "Canvas aspect: keeps element proportions and expands sideways for widescreen; the canvas is scaled uniformly and centred."));
+        if (_expandRightButton != null)
+            _layoutToolTip.SetToolTip(_expandRightButton, EditorStrings.T("展开属性面板","Expand the property panel"));
+        if (_collapseRightButton != null)
+            _layoutToolTip.SetToolTip(_collapseRightButton, EditorStrings.T("折叠属性面板，把空间让给预览","Collapse the property panel to give the preview more room"));
+        if (_pageHeading != null)
+            _layoutToolTip.SetToolTip(_pageHeading,
+                EditorStrings.T("工作区 FNG 列表。状态点：灰=未打开，绿=已打开，蓝=当前文档，红=文件缺失",
+                    "Workspace FNG list. Status dots: grey = not open, green = open, blue = current document, red = file missing"));
+        if (TxtSearch != null)
+            _layoutToolTip.SetToolTip(TxtSearch,
+                EditorStrings.T("文件模式：实时过滤；对象树模式：输入后按 Enter 或 ◀/▶ 查找节点",
+                    "File mode: filters as you type; object-tree mode: press Enter or ◀/▶ to find nodes"));
     }
 
     /// <summary>Called after the left panel exists; adds the mode/status marker legend.</summary>
     private void FinishLayoutToolTips()
     {
-        if (_layoutToolTip == null) return;
-        if (_pageHeading != null)
-            _layoutToolTip.SetToolTip(_pageHeading,
-                "工作区 FNG 列表。状态点：灰=未打开，绿=已打开，蓝=当前文档，红=文件缺失");
-        if (TxtSearch != null)
-            _layoutToolTip.SetToolTip(TxtSearch,
-                "文件模式：实时过滤；对象树模式：输入后按 Enter 或 ◀/▶ 查找节点");
+        ApplyLayoutToolTips();
     }
 
     #region Preview aspect ratio
@@ -447,6 +462,13 @@ public partial class PackageView
         {
             var state = ViewerSettings.Clamp(ViewerSettings.Load(), _splitOuter.Width);
 
+            var language = EditorStrings.ParseLanguage(state.Language);
+            if (EditorStrings.Language != language)
+            {
+                EditorStrings.Language = language;
+                ApplyLanguage();
+            }
+
             _leftWidth = Math.Max(state.LeftWidth, DesiredLeftMinimum());
             _rightWidth = state.RightWidth;
             ClampSplittersToWidth();
@@ -473,6 +495,7 @@ public partial class PackageView
             PreviewAspect = PreviewLayout.ModeName(viewOutput.PreviewAspect),
             LeftMode = _leftMode == WorkspaceLeftMode.Files ? "files" : "tree"
             ,SimpleTree = _simpleTree, DarkTheme = EditorTheme.Dark,
+            Language = EditorStrings.LanguageCode(EditorStrings.Language),
             RecentProjects = _recentEntries.Where(entry => entry.Kind == RecentEntryKind.Project)
                 .Select(entry => entry.Path).Take(10).ToArray(),
             RecentContainers = _recentEntries.Where(entry => entry.Kind == RecentEntryKind.Container)

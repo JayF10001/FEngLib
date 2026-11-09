@@ -18,7 +18,9 @@ internal sealed class WriteBackPreviewDialog : Form
         if (plan == null) throw new ArgumentNullException(nameof(plan));
         var executable = plan.IsExecutable;
 
-        Text = executable ? "写回清单 — 确认发布" : "写回被阻断";
+        Text = executable
+            ? EditorStrings.T("写回清单 — 确认发布", "Write-back manifest — Confirm publish")
+            : EditorStrings.T("写回被阻断", "Write-back blocked");
         StartPosition = FormStartPosition.CenterParent;
         MinimizeBox = false;
         ShowInTaskbar = false;
@@ -41,13 +43,13 @@ internal sealed class WriteBackPreviewDialog : Form
 
         var execute = new Button
         {
-            Text = executable ? "执行写回" : "关闭",
+            Text = executable ? EditorStrings.T("执行写回", "Execute write-back") : EditorStrings.T("关闭", "Close"),
             DialogResult = executable ? DialogResult.OK : DialogResult.Cancel,
             AutoSize = true
         };
         var cancel = new Button
         {
-            Text = executable ? "取消" : "关闭",
+            Text = executable ? EditorStrings.T("取消", "Cancel") : EditorStrings.T("关闭", "Close"),
             DialogResult = DialogResult.Cancel,
             AutoSize = true
         };
@@ -74,41 +76,58 @@ internal sealed class WriteBackPreviewDialog : Form
         var lines = new System.Collections.Generic.List<string>();
         if (!plan.IsExecutable)
         {
-            lines.Add("当前无法写回，以下问题必须先解决：");
+            lines.Add(EditorStrings.T("当前无法写回，以下问题必须先解决：",
+                "Write-back cannot proceed; these issues must be resolved first:"));
             lines.Add("");
             foreach (var blocker in plan.Blockers) lines.Add("  ✕ " + blocker);
             foreach (var item in plan.Items.Where(i => !i.IsRunnable))
             {
-                lines.Add($"  ✕ {item.PackageName}（块 0x{item.BlockOffset:X}）：");
+                lines.Add(string.Format(EditorStrings.T("  ✕ {0}（块 0x{1:X}）：",
+                    "  ✕ {0} (chunk 0x{1:X}):"), item.PackageName, item.BlockOffset));
                 foreach (var blocker in item.Blockers) lines.Add("      " + blocker);
             }
             lines.Add("");
         }
 
-        lines.Add($"来源容器（只读）: {plan.OriginalPath}");
-        lines.Add($"{(plan.PublishNewCopy ? "新容器副本" : "工作副本（写回目标）")}: {plan.WorkingCopyPath ?? "(尚未创建)"}");
-        lines.Add($"输入 SHA256        : {plan.WorkingCopySha256 ?? "—"}");
-        lines.Add($"备份位置           : {plan.BackupPath ?? "—"}");
-        lines.Add($"容器块             : {plan.BlockCount} 个，本次替换 {plan.Items.Count(i => i.IsRunnable)} 个");
-        lines.Add($"账本待写回         : {plan.PendingChangeCount} 个（预检阻断时也会保留计数）");
+        lines.Add(EditorStrings.T("来源容器（只读）: ", "Source container (read-only): ") + plan.OriginalPath);
+        lines.Add((plan.PublishNewCopy
+                ? EditorStrings.T("新容器副本", "New container copy")
+                : EditorStrings.T("工作副本（写回目标）", "Working copy (write-back target)")) +
+            ": " + (plan.WorkingCopyPath ?? EditorStrings.T("(尚未创建)", "(not created yet)")));
+        lines.Add(EditorStrings.T("输入 SHA256        : ", "Input SHA256       : ") +
+            (plan.WorkingCopySha256 ?? "—"));
+        lines.Add(EditorStrings.T("备份位置           : ", "Backup location    : ") +
+            (plan.BackupPath ?? "—"));
+        lines.Add(string.Format(EditorStrings.T("容器块             : {0} 个，本次替换 {1} 个",
+            "Container chunks   : {0} total, {1} replaced this time"),
+            plan.BlockCount, plan.Items.Count(i => i.IsRunnable)));
+        lines.Add(string.Format(EditorStrings.T("账本待写回         : {0} 个（预检阻断时也会保留计数）",
+            "Ledger pending     : {0} (count retained even when preflight blocks)"), plan.PendingChangeCount));
         lines.Add("");
         foreach (var item in plan.Items.Where(i => i.IsRunnable))
         {
             lines.Add(plan.RebuildWithBinary
-                ? $"  ▸ {item.PackageName}　源块 0x{item.BlockOffset:X}　{item.StoredLength} → {item.ReplacementStoredLength} 字节（Binary 重建）"
-                : $"  ▸ {item.PackageName}　块 0x{item.BlockOffset:X}　{item.StoredLength} 字节（等长替换）");
-            if (!plan.PublishNewCopy) lines.Add($"      替换文件 : {item.ReplacementPath}");
-            lines.Add($"      替换摘要 : {item.ReplacementSha256}");
-            lines.Add($"      块内现有 : {item.CurrentBlockSha256}");
+                ? string.Format(EditorStrings.T("  ▸ {0}　源块 0x{1:X}　{2} → {3} 字节（Binary 重建）",
+                    "  ▸ {0}  source chunk 0x{1:X}  {2} → {3} bytes (Binary rebuild)"),
+                    item.PackageName, item.BlockOffset, item.StoredLength, item.ReplacementStoredLength)
+                : string.Format(EditorStrings.T("  ▸ {0}　块 0x{1:X}　{2} 字节（等长替换）",
+                    "  ▸ {0}  chunk 0x{1:X}  {2} bytes (equal-length replacement)"),
+                    item.PackageName, item.BlockOffset, item.StoredLength));
+            if (!plan.PublishNewCopy) lines.Add(EditorStrings.T("      替换文件 : ", "      Replacement file   : ") + item.ReplacementPath);
+            lines.Add(EditorStrings.T("      替换摘要 : ", "      Replacement SHA256 : ") + item.ReplacementSha256);
+            lines.Add(EditorStrings.T("      块内现有 : ", "      Existing in chunk  : ") + item.CurrentBlockSha256);
             lines.Add("");
         }
 
         if (plan.Items.Any(i => i.IsRunnable))
         {
             lines.Add(plan.RebuildWithBinary
-                ? "重建会调整块偏移、填充和 TPK 编码；逐一核对 FNG，检查贴图像素、属性及其他资源。"
-                : "非目标块（含填充与压缩块）逐字节保留，所有块偏移不变。");
-            lines.Add("来源容器与游戏目录不会被修改；未通过候选验证不会发布。");
+                ? EditorStrings.T("重建会调整块偏移、填充和 TPK 编码；逐一核对 FNG，检查贴图像素、属性及其他资源。",
+                    "A rebuild changes chunk offsets, padding, and TPK encoding; check every FNG, along with texture pixels, properties, and other resources.")
+                : EditorStrings.T("非目标块（含填充与压缩块）逐字节保留，所有块偏移不变。",
+                    "Non-target chunks (including padding and compressed chunks) are preserved byte-for-byte; all chunk offsets are unchanged."));
+            lines.Add(EditorStrings.T("来源容器与游戏目录不会被修改；未通过候选验证不会发布。",
+                "The source container and game directory are not modified; nothing is published until the candidate passes verification."));
         }
         foreach (var note in plan.Notes) lines.Add("  · " + note);
         return string.Join(Environment.NewLine, lines);

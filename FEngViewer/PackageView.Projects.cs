@@ -104,9 +104,9 @@ public partial class PackageView
             _workspace.OpenDocument(document, activate: false, reportError: true);
         if (File.Exists(project.Index.SourcePath)) RememberRecentContainer(project.Index.SourcePath);
         if (_projectFilePath != null) RememberRecentProject(_projectFilePath);
-        _workspace.StatusMessage = snapshot == null ? "选择左侧 FNG 以预览，双击进入编辑" :
-            recovered ? $"工程已恢复 · {SavedProjectWriteBackState()}" :
-            $"工程已打开 · {SavedProjectWriteBackState()}";
+        _workspace.StatusMessage = snapshot == null ? EditorStrings.T("选择左侧 FNG 以预览，双击进入编辑","Select an FNG on the left to preview it; double-click to edit") :
+            recovered ? EditorStrings.T("工程已恢复 · ","Project recovered · ") + SavedProjectWriteBackState() :
+            EditorStrings.T("工程已打开 · ","Project opened · ") + SavedProjectWriteBackState();
         RefreshWorkspaceStructure();
         ApplyCachedContainerFngNames(project);
         _ = ResolveContainerFngNamesAsync(project);
@@ -115,10 +115,11 @@ public partial class PackageView
         RefreshWorkspaceState();
         if (!string.IsNullOrWhiteSpace(snapshot?.BaselineWarning))
         {
-            _workspace.StatusMessage = "工程已打开（基线缓存未建立）";
+            _workspace.StatusMessage = EditorStrings.T("工程已打开（基线缓存未建立）","Project opened (baseline cache was not created)");
             MessageBox.Show(this,
-                snapshot.BaselineWarning + "\n\n保存工程前请先修复缓存目录权限或磁盘空间，否则工程仍依赖现有容器文件。",
-                "基线缓存未建立", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                snapshot.BaselineWarning + EditorStrings.T("\n\n保存工程前请先修复缓存目录权限或磁盘空间，否则工程仍依赖现有容器文件。",
+                    "\n\nFix the cache folder permissions or free disk space before saving the project; otherwise the project still depends on the existing container files."),
+                EditorStrings.T("基线缓存未建立","Baseline cache not created"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -148,8 +149,8 @@ public partial class PackageView
         catch (Exception inspectError)
         {
             MessageBox.Show(this,
-                path + "\n\n无法读取工程清单，无法进入基线恢复流程。\n" + inspectError.Message,
-                "无法打开工程", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                path + EditorStrings.T("\n\n无法读取工程清单，无法进入基线恢复流程。\n","\n\nThe project manifest cannot be read, so baseline recovery cannot start.\n") + inspectError.Message,
+                EditorStrings.T("无法打开工程","Cannot open the project"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
 
@@ -158,8 +159,8 @@ public partial class PackageView
         baseline = dialog.RecoveredBaselinePath;
         if (string.IsNullOrWhiteSpace(baseline))
         {
-            MessageBox.Show(this, "没有获得可用的基线缓存路径，工程未打开。",
-                "恢复失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, EditorStrings.T("没有获得可用的基线缓存路径，工程未打开。","No usable baseline cache path was provided; the project was not opened."),
+                EditorStrings.T("恢复失败","Recovery failed"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
         return true;
@@ -167,7 +168,7 @@ public partial class PackageView
 
     private void ShowContainerOpenError(string path, Exception error)
     {
-        MessageBox.Show(this, path + "\n\n" + error.Message, "无法打开容器工程",
+        MessageBox.Show(this, path + "\n\n" + error.Message, EditorStrings.T("无法打开容器工程","Cannot open the container project"),
             MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
@@ -184,7 +185,7 @@ public partial class PackageView
         ResetWorkspacePreview();
         ClearWorkspaceFilter();
         RefreshWorkspaceStructure();
-        _workspace.StatusMessage = "已关闭容器工程";
+        _workspace.StatusMessage = EditorStrings.T("已关闭容器工程","Container project closed");
         ShowEmptyEditor();
         return true;
     }
@@ -235,22 +236,22 @@ public partial class PackageView
         if (_containerProject == null) return;
         using var dialog = new Form
         {
-            Text = "容器块索引 · " + Path.GetFileName(_containerProject.Index.SourcePath),
+            Text = EditorStrings.T("容器块索引 · ","Container block index · ") + Path.GetFileName(_containerProject.Index.SourcePath),
             ClientSize = new Size(850, 520), StartPosition = FormStartPosition.CenterParent,
             ShowInTaskbar = false, Icon = Icon
         };
         var list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true };
-        list.Columns.Add("类型", 150);
-        list.Columns.Add("逻辑偏移", 150);
-        list.Columns.Add("块 ID", 130);
-        list.Columns.Add("块大小（字节）", 170);
+        list.Columns.Add(EditorStrings.T("类型","Type"), 150);
+        list.Columns.Add(EditorStrings.T("逻辑偏移","Logical offset"), 150);
+        list.Columns.Add(EditorStrings.T("块 ID","Chunk ID"), 130);
+        list.Columns.Add(EditorStrings.T("块大小（字节）","Chunk size (bytes)"), 170);
         foreach (var block in _containerProject.Index.Blocks)
         {
             var kind = block.Kind switch
             {
-                ContainerBlockKind.CompressedFng => "FNG（压缩）",
-                ContainerBlockKind.Padding => "填充",
-                ContainerBlockKind.Unknown => "其他",
+                ContainerBlockKind.CompressedFng => EditorStrings.T("FNG（压缩）","FNG (compressed)"),
+                ContainerBlockKind.Padding => EditorStrings.T("填充","Padding"),
+                ContainerBlockKind.Unknown => EditorStrings.T("其他","Other"),
                 _ => block.Kind.ToString().ToUpperInvariant()
             };
             list.Items.Add(new ListViewItem(new[]
@@ -268,8 +269,8 @@ public partial class PackageView
         if (document?.Package == null) return false;
         using var dialog = new SaveFileDialog
         {
-            Title = "导出独立 FNG",
-            Filter = "FNG (*.fng)|*.fng",
+            Title = EditorStrings.T("导出独立 FNG","Export standalone FNG"),
+            Filter = EditorStrings.T("FNG (*.fng)|*.fng","FNG (*.fng)|*.fng"),
             FileName = Path.GetFileNameWithoutExtension(document.CaptionName) + ".fng",
             InitialDirectory = Path.GetDirectoryName(document.SourcePath)
         };
@@ -279,7 +280,7 @@ public partial class PackageView
             ContainerSession.PathsEqual(target, document.SourcePath) ||
             _workspace.FindDocument(target) != null)
         {
-            MessageBox.Show(this, "请选择独立的 .fng 路径。", "导出失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, EditorStrings.T("请选择独立的 .fng 路径。","Choose a standalone .fng path."), EditorStrings.T("导出失败","Export failed"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
@@ -291,7 +292,7 @@ public partial class PackageView
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, error.Message, "导出失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, error.Message, EditorStrings.T("导出失败","Export failed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
         finally
@@ -299,7 +300,7 @@ public partial class PackageView
             try { File.Delete(staged); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
         }
-        _workspace.StatusMessage = $"已导出 {Path.GetFileName(target)}";
+        _workspace.StatusMessage = string.Format(EditorStrings.T("已导出 {0}","Exported {0}"), Path.GetFileName(target));
         SetFormDetails();
         return true;
     }
@@ -371,18 +372,18 @@ public partial class PackageView
         try { binaryDirectory = BinaryRuntime.DirectoryPath; }
         catch (Exception error)
         {
-            _workspace.StatusMessage = "Binary 运行库配置无法读取：" + error.Message;
+            _workspace.StatusMessage = EditorStrings.T("Binary 运行库配置无法读取：","The Binary runtime configuration cannot be read: ") + error.Message;
             SetFormDetails();
             return;
         }
         if (binaryDirectory == null)
         {
-            _workspace.StatusMessage = "未配置 Binary 运行库，压缩 FNG 名称暂不可用";
+            _workspace.StatusMessage = EditorStrings.T("未配置 Binary 运行库，压缩 FNG 名称暂不可用","Binary runtime is not configured; compressed FNG names are unavailable");
             SetFormDetails();
             return;
         }
 
-        _workspace.StatusMessage = $"正在解析压缩 FNG 名称…（{pending.Length} 个）";
+        _workspace.StatusMessage = string.Format(EditorStrings.T("正在解析压缩 FNG 名称…（{0} 个）","Resolving compressed FNG names… ({0})"), pending.Length);
         SetFormDetails();
         try
         {
@@ -397,13 +398,13 @@ public partial class PackageView
                 ContainerFngNameCache.Save(project.Index.SourceSha256, merged);
             }
             _workspace.StatusMessage = names.Count == pending.Length
-                ? $"已解析 {names.Count} 个压缩 FNG 名称"
-                : $"已解析 {names.Count} / {pending.Length} 个压缩 FNG 名称（部分失败）";
+                ? string.Format(EditorStrings.T("已解析 {0} 个压缩 FNG 名称","Resolved {0} compressed FNG names"), names.Count)
+                : string.Format(EditorStrings.T("已解析 {0} / {1} 个压缩 FNG 名称（部分失败）","Resolved {0} / {1} compressed FNG names (partial failure)"), names.Count, pending.Length);
         }
         catch (Exception error)
         {
             if (!IsDisposed && ReferenceEquals(_containerProject, project))
-                _workspace.StatusMessage = "压缩 FNG 名称解析失败：" + error.Message;
+                _workspace.StatusMessage = EditorStrings.T("压缩 FNG 名称解析失败：","Resolving compressed FNG names failed: ") + error.Message;
         }
         finally
         {
@@ -417,17 +418,17 @@ public partial class PackageView
 
     private void ConfigureBinaryRuntime()
     {
-        using var dialog = new FolderBrowserDialog { Description = "选择 Binary 2.9 安装目录", UseDescriptionForTitle = true };
+        using var dialog = new FolderBrowserDialog { Description = EditorStrings.T("选择 Binary 2.9 安装目录","Choose the Binary 2.9 installation folder"), UseDescriptionForTitle = true };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         try
         {
             BinaryRuntime.Configure(dialog.SelectedPath);
-            _workspace.StatusMessage = "已配置 Binary 运行库";
+            _workspace.StatusMessage = EditorStrings.T("已配置 Binary 运行库","Binary runtime configured");
             SetFormDetails();
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, error.Message, "Binary 配置失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, error.Message, EditorStrings.T("Binary 配置失败","Binary configuration failed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

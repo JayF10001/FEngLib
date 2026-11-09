@@ -30,13 +30,13 @@ internal sealed class ContainerWriteBackCoordinator
             PendingChanged?.Invoke(this, EventArgs.Empty);
             var ignored = registration.IgnoredManifests.Count == 0
                 ? ""
-                : $"，忽略 {registration.IgnoredManifests.Count} 条与容器不匹配的来源记录";
-            return $"容器写回会话已登记：{registration.Session.Bindings.Count} 个 FNG 绑定" +
-                   (registration.AddedBindings > 0 ? $"（新增 {registration.AddedBindings}）" : "") + ignored;
+                : string.Format(EditorStrings.T("，忽略 {0} 条与容器不匹配的来源记录",", ignored {0} source records that do not match the container"), registration.IgnoredManifests.Count);
+            return string.Format(EditorStrings.T("容器写回会话已登记：{0} 个 FNG 绑定","Container write-back session registered: {0} FNG bindings"), registration.Session.Bindings.Count) +
+                   (registration.AddedBindings > 0 ? string.Format(EditorStrings.T("（新增 {0}）"," ({0} added)"),registration.AddedBindings) : "") + ignored;
         }
         catch (Exception error)
         {
-            return "容器写回会话登记失败：" + error.Message;
+            return EditorStrings.T("容器写回会话登记失败：","Failed to register the container write-back session: ") + error.Message;
         }
     }
 
@@ -55,7 +55,7 @@ internal sealed class ContainerWriteBackCoordinator
         {
             session = LoadSession(link.SessionDirectory);
             if (session != null && link.FindBinding(session) != null) return session;
-            throw new InvalidDataException("另存文件的容器来源记录无法核实: " + filePath);
+            throw new InvalidDataException(EditorStrings.T("另存文件的容器来源记录无法核实: ","The container source record of the saved-as file cannot be verified: ") + filePath);
         }
         return null;
     }
@@ -87,16 +87,16 @@ internal sealed class ContainerWriteBackCoordinator
                 ContainerSession.PathsEqual(save.TargetPath, session.WorkingCopyPath) ||
                 ContainerSession.PathsEqual(save.TargetPath, ContainerSession.SessionFilePath(session.SessionDirectory)) ||
                 ContainerSession.PathsEqual(save.TargetPath, WriteBackJournal.JournalFilePath(session.SessionDirectory)))
-                throw new InvalidOperationException("FNG 保存目标不能覆盖来源容器、工作副本或写回记录。");
+                throw new InvalidOperationException(EditorStrings.T("FNG 保存目标不能覆盖来源容器、工作副本或写回记录。","The FNG save target must not overwrite the source container, the working copy, or the write-back record."));
             if (save.IsJson) return; // JSON is an independent export, never a binary replacement
             var otherSession = SessionForFile(save.TargetPath);
             var otherBinding = FindBinding(otherSession, save.TargetPath);
             if (otherBinding != null && (!ContainerSession.PathsEqual(otherSession.SessionDirectory, session.SessionDirectory) ||
                 otherBinding.BlockOffset != binding.BlockOffset))
-                throw new InvalidOperationException("保存目标属于另一个容器块，请选择其他文件名。");
+                throw new InvalidOperationException(EditorStrings.T("保存目标属于另一个容器块，请选择其他文件名。","The save target belongs to another container chunk; choose a different file name."));
             if (binding.HasSavedChange && !ContainerSession.PathsEqual(binding.EffectiveFile, save.TargetPath) &&
-                ConfirmVersionSwitch?.Invoke($"{binding.PackageName} 已有待写回版本：\n{binding.EffectiveFile}\n\n是否以本次保存的版本替换它？\n{save.TargetPath}") != true)
-                throw new InvalidOperationException("已取消切换待写回版本，文件尚未保存。");
+                ConfirmVersionSwitch?.Invoke(string.Format(EditorStrings.T("{0} 已有待写回版本：\n{1}\n\n是否以本次保存的版本替换它？\n{2}","{0} already has a pending write-back version:\n{1}\n\nReplace it with the version being saved?\n{2}"),binding.PackageName,binding.EffectiveFile,save.TargetPath)) != true)
+                throw new InvalidOperationException(EditorStrings.T("已取消切换待写回版本，文件尚未保存。","Version switch cancelled; the file has not been saved."));
             if (!ContainerSession.PathsEqual(save.TargetPath, binding.ExtractedPath))
                 ContainerFileLink.Write(save.TargetPath, session, binding);
             var receipt = ContainerSaveReceipt.Prepare(session, binding, save.TargetPath);
@@ -104,7 +104,7 @@ internal sealed class ContainerWriteBackCoordinator
         }
         catch (Exception error)
         {
-            save.Error = "无法准备容器来源或保存恢复记录，文件尚未写入：\n" + error.Message;
+            save.Error = EditorStrings.T("无法准备容器来源或保存恢复记录，文件尚未写入：\n","The container source or save recovery record could not be prepared; the file was not written:\n") + error.Message;
         }
     }
 
@@ -129,8 +129,8 @@ internal sealed class ContainerWriteBackCoordinator
         }
         catch (Exception error)
         {
-            save.Warning = "FNG 已保存，但容器登记未完成。恢复记录已保留，重新打开时会核对；" +
-                           "请勿把独立 FNG 保存视为容器已更新。\n" + error.Message + "\n" + receipt.ReceiptPath;
+            save.Warning = EditorStrings.T("FNG 已保存，但容器登记未完成。恢复记录已保留，重新打开时会核对；","The FNG was saved, but the container registration did not complete. The recovery record has been kept and will be checked when reopened; ") +
+                           EditorStrings.T("请勿把独立 FNG 保存视为容器已更新。\n","do not treat saving a standalone FNG as a container update.\n") + error.Message + "\n" + receipt.ReceiptPath;
         }
         finally { PendingChanged?.Invoke(this, EventArgs.Empty); }
     }

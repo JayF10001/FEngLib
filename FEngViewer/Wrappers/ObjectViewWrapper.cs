@@ -78,7 +78,7 @@ public abstract class ObjectViewWrapper<TObject> where TObject : class, IObject<
 	[Category("Data")]
 	[TypeConverter(typeof(Color4TypeConverter))]
 	[Editor(typeof(Color4Editor), typeof(UITypeEditor))]
-	[Description("修改颜色时同步调整已有颜色轨道的基准颜色，保留透明动画和相对关键帧。")]
+	[Description("Adjusting the color also adjusts the base color of existing color tracks, preserving fade animation and relative keyframes.")]
 	public Color4 Color
 	{
 		get => WrappedObject.Data.Color;
@@ -95,7 +95,7 @@ public abstract class ObjectViewWrapper<TObject> where TObject : class, IObject<
 
 	[Category("Data")]
 	[TypeConverter(typeof(Vector3TypeConverter))]
-	[Description("修改位置时，同步平移此对象已有脚本的位置基准关键帧，保留相对动画和插值设置。")]
+	[Description("Moving the position also moves the base keyframes of existing position tracks, preserving relative animation and interpolation.")]
 	public Vector3 Position
 	{
 		get => WrappedObject.Data.Position;

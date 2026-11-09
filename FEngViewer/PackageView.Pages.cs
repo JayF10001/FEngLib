@@ -33,21 +33,21 @@ public partial class PackageView
         {
             Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None,
             ScrollBars = ScrollBars.Vertical, WordWrap = true, BackColor = SystemColors.Window,
-            Text = "选择左侧 FNG 文件以预览。\r\n双击文件进入编辑。"
+            Text = EditorStrings.T("选择左侧 FNG 文件以预览。\r\n双击文件进入编辑。","Select an FNG file on the left to preview it.\r\nDouble-click a file to edit it.")
         };
         var controls = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom, AutoSize = true, WrapContents = true, Padding = new Padding(0, 6, 0, 6)
         };
-        var play = new Button { Text = "重新预览 30 秒", AutoSize = true };
+        var play = new Button { Text = EditorStrings.T("重新预览 30 秒","Preview again for 30 s"), AutoSize = true };
         play.Click += (_, _) => viewOutput.StartPackagePreview(DisplayedPackage);
-        _workspacePause = new Button { Text = "暂停", AutoSize = true };
+        _workspacePause = new Button { Text = EditorStrings.T("暂停","Pause"), AutoSize = true };
         _workspacePause.Click += (_, _) =>
         {
             if (viewOutput.PreviewPlaying) viewOutput.PausePreview();
             else viewOutput.ResumePreview();
         };
-        var reset = new Button { Text = "初始布局", AutoSize = true };
+        var reset = new Button { Text = EditorStrings.T("初始布局","Initial layout"), AutoSize = true };
         reset.Click += (_, _) => viewOutput.ResetPreview();
         controls.Controls.AddRange(new Control[] { play, _workspacePause, reset });
         _workspaceDetails = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10), Visible = false };
@@ -65,7 +65,7 @@ public partial class PackageView
         _inspector.Visible = !files;
         _propertyEmptyLabel.Visible = !files && objectPropertyGrid.SelectedObject == null;
         groupBox1.Visible = !files;
-        _propertyTitle.Text = files ? "文件信息（预览模式）" : "属性";
+        _propertyTitle.Text = files ? EditorStrings.T("文件信息（预览模式）","File information (preview mode)") : EditorStrings.T("属性","Properties");
         UpdateWorkspaceInformation();
     }
 
@@ -74,7 +74,7 @@ public partial class PackageView
         if (_workspaceInfo == null) return;
         if (_previewDocument?.Package == null || _previewFile == null)
         {
-            _workspaceInfo.Text = "选择左侧 FNG 文件以预览。\r\n双击文件进入编辑。";
+            _workspaceInfo.Text = EditorStrings.T("选择左侧 FNG 文件以预览。\r\n双击文件进入编辑。","Select an FNG file on the left to preview it.\r\nDouble-click a file to edit it.");
             return;
         }
         var file = _previewFile;
@@ -82,27 +82,29 @@ public partial class PackageView
         if (file.Project != null)
         {
             var saved = _savedFngEdits.ContainsKey(file.Block.Offset);
-            var state = document?.IsDirty == true ? "已修改" : saved ? "工程已保存" : "未修改";
+            var state = document?.IsDirty == true ? EditorStrings.T("已修改","Modified") : saved ? EditorStrings.T("工程已保存","Project saved") : EditorStrings.T("未修改","Unmodified");
             var baseline = file.Project.BaselinePath;
             var baselineInfo = string.Equals(baseline, file.Project.Index.SourcePath, StringComparison.OrdinalIgnoreCase)
                 ? ""
-                : $"\r\n\r\n工程基线：\r\n{baseline}";
-            _workspaceInfo.Text = $"文件名：{file.Caption}\r\n\r\n来源容器：\r\n{file.Project.Index.SourcePath}{baselineInfo}\r\n\r\n" +
-                $"逻辑偏移：0x{file.Block.Offset:X8}\r\n块大小：{file.Block.TotalLength:N0} 字节\r\n" +
-                $"对象数量：{_previewDocument.Package.Objects.Count}\r\n\r\n文档状态：{state}" +
-                "\r\n\r\n预览只读；双击左侧文件进入编辑。";
+                : EditorStrings.T("\r\n\r\n工程基线：\r\n","\r\n\r\nProject baseline:\r\n") + baseline;
+            _workspaceInfo.Text = string.Format(EditorStrings.T("文件名：{0}\r\n\r\n来源容器：\r\n{1}{2}\r\n\r\n逻辑偏移：0x{3:X8}\r\n块大小：{4:N0} 字节\r\n对象数量：{5}\r\n\r\n文档状态：{6}",
+                    "File name: {0}\r\n\r\nSource container:\r\n{1}{2}\r\n\r\nLogical offset: 0x{3:X8}\r\nChunk size: {4:N0} bytes\r\nObject count: {5}\r\n\r\nDocument state: {6}"),
+                file.Caption, file.Project.Index.SourcePath, baselineInfo, file.Block.Offset, file.Block.TotalLength,
+                _previewDocument.Package.Objects.Count, state) +
+                EditorStrings.T("\r\n\r\n预览只读；双击左侧文件进入编辑。","\r\n\r\nPreview is read-only; double-click a file on the left to edit it.");
             return;
         }
         string size;
-        try { size = new FileInfo(file.Path).Length.ToString("N0") + " 字节"; }
-        catch (IOException) { size = "不可用"; }
-        catch (UnauthorizedAccessException) { size = "无法访问"; }
-        _workspaceInfo.Text = $"文件名：{file.Caption}\r\n\r\n完整工作路径：\r\n{file.Path}\r\n\r\n" +
-            $"来源分组：{_workspace.GroupOf(file)?.Name ?? "—"}\r\n来源目录：{Path.GetDirectoryName(file.Path)}\r\n\r\n" +
-            $"格式：{(file.IsJson ? "JSON" : "FNG")}\r\n磁盘大小：{size}\r\n对象数量：{_previewDocument.Package.Objects.Count}\r\n\r\n" +
-            $"文档状态：{(document == null ? "未打开" : document.IsDirty ? "已打开，未保存修改" : "已打开")}" +
-            (document != null ? "\r\n预览使用当前内存模型。" : "") +
-            "\r\n\r\n预览只读；双击左侧文件进入编辑。";
+        try { size = string.Format(EditorStrings.T("{0:N0} 字节","{0:N0} bytes"), new FileInfo(file.Path).Length); }
+        catch (IOException) { size = EditorStrings.T("不可用","Unavailable"); }
+        catch (UnauthorizedAccessException) { size = EditorStrings.T("无法访问","Access denied"); }
+        _workspaceInfo.Text = string.Format(EditorStrings.T("文件名：{0}\r\n\r\n完整工作路径：\r\n{1}\r\n\r\n来源分组：{2}\r\n来源目录：{3}\r\n\r\n格式：{4}\r\n磁盘大小：{5}\r\n对象数量：{6}\r\n\r\n文档状态：{7}",
+                "File name: {0}\r\n\r\nFull working path:\r\n{1}\r\n\r\nSource group: {2}\r\nSource folder: {3}\r\n\r\nFormat: {4}\r\nDisk size: {5}\r\nObject count: {6}\r\n\r\nDocument state: {7}"),
+            file.Caption, file.Path, DisplayGroupName(_workspace.GroupOf(file)?.Name ?? "—"), Path.GetDirectoryName(file.Path),
+            file.IsJson ? "JSON" : "FNG", size, _previewDocument.Package.Objects.Count,
+            document == null ? EditorStrings.T("未打开","Not open") : document.IsDirty ? EditorStrings.T("已打开，未保存修改","Open, unsaved changes") : EditorStrings.T("已打开","Open")) +
+            (document != null ? EditorStrings.T("\r\n预览使用当前内存模型。","\r\nPreview uses the current in-memory model.") : "") +
+            EditorStrings.T("\r\n\r\n预览只读；双击左侧文件进入编辑。","\r\n\r\nPreview is read-only; double-click a file on the left to edit it.");
     }
 
     private void RememberWorkspaceView()
@@ -170,10 +172,10 @@ public partial class PackageView
                 }
                 catch (Exception) { /* Keep the original failure and the last available model visible. */ }
             }
-            _workspace.StatusMessage = $"预览失败：{file.Caption}；已保留上次预览。{error.Message}";
+            _workspace.StatusMessage = string.Format(EditorStrings.T("预览失败：{0}；已保留上次预览。{1}","Preview failed: {0}; the previous preview was kept. {1}"), file.Caption, error.Message);
             if (_previewFile != null && _workspaceNodes.TryGetValue(_previewFile.Key, out var node))
                 _workspaceTree.SelectedNode = node;
-            if (reportError) MessageBox.Show(this, file.Location + "\n\n" + error.Message, "预览失败",
+            if (reportError) MessageBox.Show(this, file.Location + "\n\n" + error.Message, EditorStrings.T("预览失败","Preview failed"),
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             UpdateWorkspaceInformation();
             UpdateHistoryButtons();

@@ -9,10 +9,13 @@ namespace FEngViewer;
 public partial class PackageView
 {
     private Panel _startPage;
+    private Label _startTitle;
     private Label _startDescription;
     private Label _recentProjectsEmpty;
+    private Label _recentTitle;
     private ListBox _recentProjectsList;
     private Button _openContainerButton;
+    private StartActionButton _openFngButton;
     private Font _recentNameFont;
 
     private void BuildStartPage()
@@ -44,11 +47,12 @@ public partial class PackageView
         for (var row = 0; row < content.RowCount; row++)
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var title = new Label { Text = "欢迎使用 FEngEditor", AutoSize = true, Margin = Padding.Empty };
-        SetStartFont(title, 28, FontStyle.Bold);
+        _startTitle = new Label { Text = EditorStrings.T("欢迎使用 FEngEditor","Welcome to FEngEditor"), AutoSize = true, Margin = Padding.Empty };
+        SetStartFont(_startTitle, 28, FontStyle.Bold);
         _startDescription = new Label
         {
-            Text = "适用于 EA Black Box《极品飞车》系列的 FNG 界面与游戏资源编辑器",
+            Text = EditorStrings.T("适用于 EA Black Box《极品飞车》系列的 FNG 界面与游戏资源编辑器",
+                "FNG interface and game-resource editor for the EA Black Box Need for Speed games"),
             AutoSize = true, Margin = new Padding(0, 8, 0, 0)
         };
 
@@ -60,7 +64,7 @@ public partial class PackageView
         headerText.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         headerText.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         headerText.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        headerText.Controls.Add(title, 0, 0);
+        headerText.Controls.Add(_startTitle, 0, 0);
         headerText.Controls.Add(_startDescription, 0, 1);
 
         var header = new TableLayoutPanel
@@ -99,34 +103,37 @@ public partial class PackageView
         };
         actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        _openContainerButton = StartAction("打开容器或工程…",
-            "打开 LZC / BUN 容器或 .fengproj 工程，编辑 FNG、替换贴图并导出容器。",
+        _openContainerButton = StartAction(EditorStrings.T("打开容器或工程…","Open container or project…"),
+            EditorStrings.T("打开 LZC / BUN 容器或 .fengproj 工程，编辑 FNG、替换贴图并导出容器。",
+                "Open an LZC / BUN container or a .fengproj project, edit FNG files, replace textures and export the container."),
             () => ChooseContainer(OpenContainerProject, includeProject: true));
         _openContainerButton.Margin = new Padding(0, 0, 8, 0);
 
-        var openFng = StartAction("打开 FNG 文件…",
-            "直接编辑单个 FNG 文件，保存时写回原文件。", OpenFilesDialog);
-        openFng.Margin = new Padding(8, 0, 0, 0);
+        _openFngButton = (StartActionButton)StartAction(EditorStrings.T("打开 FNG 文件…","Open FNG file…"),
+            EditorStrings.T("直接编辑单个 FNG 文件，保存时写回原文件。",
+                "Edit a single FNG file directly; saving writes it back to the original file."), OpenFilesDialog);
+        _openFngButton.Margin = new Padding(8, 0, 0, 0);
 
         actions.Controls.Add(_openContainerButton, 0, 0);
-        actions.Controls.Add(openFng, 1, 0);
+        actions.Controls.Add(_openFngButton, 1, 0);
         content.Controls.Add(actions, 0, 2);
 
-        var recentTitle = new Label
+        _recentTitle = new Label
         {
-            Text = "最近打开", AutoSize = true, Margin = new Padding(0, 32, 0, 10)
+            Text = EditorStrings.T("最近打开","Recently opened"), AutoSize = true, Margin = new Padding(0, 32, 0, 10)
         };
-        SetStartFont(recentTitle, 14, FontStyle.Bold);
-        content.Controls.Add(recentTitle, 0, 3);
+        SetStartFont(_recentTitle, 14, FontStyle.Bold);
+        content.Controls.Add(_recentTitle, 0, 3);
         var recent = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         _recentProjectsEmpty = new Label
         {
             Dock = DockStyle.Fill, Padding = new Padding(16, 0, 16, 0),
-            Text = "打开过的工程、容器和独立 FNG 会显示在这里。", TextAlign = ContentAlignment.MiddleLeft
+            Text = EditorStrings.T("打开过的工程、容器和独立 FNG 会显示在这里。","Projects, containers and standalone FNG files you open appear here."),
+            TextAlign = ContentAlignment.MiddleLeft
         };
         _recentProjectsList = new ListBox
         {
-            Dock = DockStyle.Fill, AccessibleName = "最近打开", IntegralHeight = false,
+            Dock = DockStyle.Fill, AccessibleName = EditorStrings.T("最近打开","Recently opened"), IntegralHeight = false,
             DrawMode = DrawMode.OwnerDrawFixed, BorderStyle = BorderStyle.None
         };
         _recentNameFont = new Font(Font, FontStyle.Bold);
@@ -195,6 +202,41 @@ public partial class PackageView
         _openContainerButton.BackColor = EditorTheme.Input;
         _openContainerButton.FlatAppearance.BorderColor = EditorTheme.Accent;
         _recentProjectsList.Invalidate();
+    }
+
+    /// <summary>Refreshes the start page copy after a language switch without rebuilding the page.</summary>
+    private void ApplyStartPageLanguage()
+    {
+        if (_startPage == null) return;
+        _startTitle.Text = EditorStrings.T("欢迎使用 FEngEditor","Welcome to FEngEditor");
+        _startDescription.Text = EditorStrings.T("适用于 EA Black Box《极品飞车》系列的 FNG 界面与游戏资源编辑器",
+            "FNG interface and game-resource editor for the EA Black Box Need for Speed games");
+        _recentTitle.Text = EditorStrings.T("最近打开","Recently opened");
+        _recentProjectsEmpty.Text = EditorStrings.T("打开过的工程、容器和独立 FNG 会显示在这里。","Projects, containers and standalone FNG files you open appear here.");
+        _recentProjectsList.AccessibleName = EditorStrings.T("最近打开","Recently opened");
+        SetAction(StartActionOf(_openContainerButton),
+            EditorStrings.T("打开容器或工程…","Open container or project…"),
+            EditorStrings.T("打开 LZC / BUN 容器或 .fengproj 工程，编辑 FNG、替换贴图并导出容器。",
+                "Open an LZC / BUN container or a .fengproj project, edit FNG files, replace textures and export the container."));
+        SetAction(_openFngButton,
+            EditorStrings.T("打开 FNG 文件…","Open FNG file…"),
+            EditorStrings.T("直接编辑单个 FNG 文件，保存时写回原文件。",
+                "Edit a single FNG file directly; saving writes it back to the original file."));
+        _recentProjectsList.Invalidate();
+        _startPage.PerformLayout();
+    }
+
+    private static StartActionButton StartActionOf(Button button) => button as StartActionButton;
+
+    private static void SetAction(StartActionButton button, string title, string description)
+    {
+        if (button == null) return;
+        button.Title = title;
+        button.Description = description;
+        button.Text = title;
+        button.AccessibleName = title;
+        button.AccessibleDescription = description;
+        button.Invalidate();
     }
 
     private void RefreshRecentProjects()

@@ -58,15 +58,15 @@ internal sealed class TextureReplaceDialog : Form
         ForeColor = SystemColors.GrayText,
         Margin = new Padding(0, 8, 0, 6)
     };
-    private readonly LinkLabel _detailsLink = NewLink("▸ 详细信息");
-    private readonly LinkLabel _advancedLink = NewLink("▸ 高级操作（导出贴图档案副本）");
+    private readonly LinkLabel _detailsLink = NewLink(EditorStrings.T("▸ 详细信息", "▸ Details"));
+    private readonly LinkLabel _advancedLink = NewLink(EditorStrings.T("▸ 高级操作（导出贴图档案副本）", "▸ Advanced (export a texture archive copy)"));
     private readonly Panel _detailsPanel = new() { Dock = DockStyle.Fill, AutoSize = true, Visible = false };
     private readonly Panel _advancedPanel = new() { Dock = DockStyle.Fill, AutoSize = true, Visible = false };
-    private readonly Button _select = new() { Text = "选择贴图…", AutoSize = true };
-    private readonly Button _apply = new() { Text = "应用替换", AutoSize = true, Enabled = false };
-    private readonly Button _remove = new() { Text = "移除替换", AutoSize = true, Enabled = false };
-    private readonly Button _writeBackButton = new() { Text = "导出贴图档案副本…", AutoSize = true, Enabled = false };
-    private readonly Button _close = new() { Text = "关闭", AutoSize = true, DialogResult = DialogResult.Cancel };
+    private readonly Button _select = new() { Text = EditorStrings.T("选择贴图…", "Select texture…"), AutoSize = true };
+    private readonly Button _apply = new() { Text = EditorStrings.T("应用替换", "Apply replacement"), AutoSize = true, Enabled = false };
+    private readonly Button _remove = new() { Text = EditorStrings.T("移除替换", "Remove replacement"), AutoSize = true, Enabled = false };
+    private readonly Button _writeBackButton = new() { Text = EditorStrings.T("导出贴图档案副本…", "Export texture archive copy…"), AutoSize = true, Enabled = false };
+    private readonly Button _close = new() { Text = EditorStrings.T("关闭", "Close"), AutoSize = true, DialogResult = DialogResult.Cancel };
     private readonly int _collapsedHeight;
 
     private TextureLookupResult _current;
@@ -106,7 +106,8 @@ internal sealed class TextureReplaceDialog : Form
         _applyOverride = applyOverride ?? throw new ArgumentNullException(nameof(applyOverride));
         _removeOverride = removeOverride ?? throw new ArgumentNullException(nameof(removeOverride));
 
-        Text = "替换贴图 · " + (request.Name ?? $"0x{request.ID:X8}");
+        Text = string.Format(EditorStrings.T("替换贴图 · {0}", "Replace Texture · {0}"),
+            request.Name ?? $"0x{request.ID:X8}");
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.Sizable;
         ShowInTaskbar = false;
@@ -172,9 +173,12 @@ internal sealed class TextureReplaceDialog : Form
 
     private void BuildLayout()
     {
-        _headline.Text = "替换贴图 · " + (_request.Name ?? $"0x{_request.ID:X8}");
-        _techSummary.Text = $"FNG：{_documentName}\r\n" +
-                            $"资源请求：{_request.Name ?? "(未命名)"} · 0x{_request.ID:X8}";
+        _headline.Text = string.Format(EditorStrings.T("替换贴图 · {0}", "Replace Texture · {0}"),
+            _request.Name ?? $"0x{_request.ID:X8}");
+        _techSummary.Text = EditorStrings.T("FNG：", "FNG: ") + _documentName + "\r\n" +
+                            EditorStrings.T("资源请求：", "Resource request: ") +
+                            (_request.Name ?? EditorStrings.T("(未命名)", "(unnamed)")) +
+                            $" · 0x{_request.ID:X8}";
 
         var header = new TableLayoutPanel
         {
@@ -198,8 +202,8 @@ internal sealed class TextureReplaceDialog : Form
         previews.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
         previews.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38));
         previews.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
-        previews.Controls.Add(BuildPreviewGroup("当前贴图", _currentPreview, _currentState), 0, 0);
-        previews.Controls.Add(BuildPreviewGroup("新贴图预览", _candidatePreview, _candidateState), 1, 0);
+        previews.Controls.Add(BuildPreviewGroup(EditorStrings.T("当前贴图", "Current texture"), _currentPreview, _currentState), 0, 0);
+        previews.Controls.Add(BuildPreviewGroup(EditorStrings.T("新贴图预览", "New texture preview"), _candidatePreview, _candidateState), 1, 0);
         previews.Controls.Add(BuildActionsPanel(), 2, 0);
 
         var details = new TableLayoutPanel
@@ -220,14 +224,14 @@ internal sealed class TextureReplaceDialog : Form
         details.SetColumnSpan(_techSummary, 2);
         details.Controls.Add(new Label
         {
-            Text = "当前贴图信息",
+            Text = EditorStrings.T("当前贴图信息", "Current texture info"),
             AutoSize = true,
             Font = new Font(Font.FontFamily, 9f, FontStyle.Bold),
             Margin = new Padding(0, 2, 0, 2)
         }, 0, 1);
         details.Controls.Add(new Label
         {
-            Text = "新贴图信息",
+            Text = EditorStrings.T("新贴图信息", "New texture info"),
             AutoSize = true,
             Font = new Font(Font.FontFamily, 9f, FontStyle.Bold),
             Margin = new Padding(0, 2, 0, 2)
@@ -251,8 +255,11 @@ internal sealed class TextureReplaceDialog : Form
         advanced.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         advanced.Controls.Add(new Label
         {
-            Text = "只导出当前这一张贴图的独立档案副本，不包含 FNG 修改和其他贴图。\r\n" +
-                   "完整工程请使用「导出容器…」。",
+            Text = EditorStrings.T(
+                "只导出当前这一张贴图的独立档案副本，不包含 FNG 修改和其他贴图。\r\n" +
+                "完整工程请使用「导出容器…」。",
+                "Exports a standalone archive copy of only this texture; FNG changes and other textures are not included.\r\n" +
+                "Use “Export container…” to export the full project."),
             AutoSize = true,
             MaximumSize = new Size(560, 0),
             ForeColor = EditorTheme.Muted,
@@ -331,7 +338,9 @@ internal sealed class TextureReplaceDialog : Form
         }
         panel.Controls.Add(new Label
         {
-            Text = "选择 PNG 或 DDS 只更新预览；应用后才修改工程内的替换记录。",
+            Text = EditorStrings.T(
+                "选择 PNG 或 DDS 只更新预览；应用后才修改工程内的替换记录。",
+                "Selecting a PNG or DDS only updates the preview; the project override is changed after you apply."),
             AutoSize = true,
             MaximumSize = new Size(LogicalToDeviceUnits(220), 0),
             ForeColor = EditorTheme.Muted,
@@ -367,14 +376,18 @@ internal sealed class TextureReplaceDialog : Form
     private void ToggleDetails()
     {
         _detailsPanel.Visible = !_detailsPanel.Visible;
-        _detailsLink.Text = _detailsPanel.Visible ? "▾ 详细信息" : "▸ 详细信息";
+        _detailsLink.Text = _detailsPanel.Visible
+            ? EditorStrings.T("▾ 详细信息", "▾ Details")
+            : EditorStrings.T("▸ 详细信息", "▸ Details");
         ResizeForPanels();
     }
 
     private void ToggleAdvanced()
     {
         _advancedPanel.Visible = !_advancedPanel.Visible;
-        _advancedLink.Text = _advancedPanel.Visible ? "▾ 高级操作（导出贴图档案副本）" : "▸ 高级操作（导出贴图档案副本）";
+        _advancedLink.Text = _advancedPanel.Visible
+            ? EditorStrings.T("▾ 高级操作（导出贴图档案副本）", "▾ Advanced (export a texture archive copy)")
+            : EditorStrings.T("▸ 高级操作（导出贴图档案副本）", "▸ Advanced (export a texture archive copy)");
         ResizeForPanels();
     }
 
@@ -401,21 +414,21 @@ internal sealed class TextureReplaceDialog : Form
     }
 
     private static string FormatSize((int Width, int Height)? size) =>
-        size.HasValue ? $"{size.Value.Width} × {size.Value.Height}" : "尺寸未知";
+        size.HasValue ? $"{size.Value.Width} × {size.Value.Height}" : EditorStrings.T("尺寸未知", "Size unknown");
 
     private void RefreshCurrent()
     {
         var size = CurrentSize();
-        _summary.Text = $"对象：{_objectName} · {FormatSize(size)}";
-        _currentState.Text = _current.IsProjectOverride ? "已替换"
-            : _current.Entry != null ? "原始贴图"
-            : _current.IsFound ? "松散 PNG" : "缺失";
+        _summary.Text = EditorStrings.T("对象：", "Object: ") + _objectName + " · " + FormatSize(size);
+        _currentState.Text = _current.IsProjectOverride ? EditorStrings.T("已替换", "Replaced")
+            : _current.Entry != null ? EditorStrings.T("原始贴图", "Original texture")
+            : _current.IsFound ? EditorStrings.T("松散 PNG", "Loose PNG") : EditorStrings.T("缺失", "Missing");
         _currentState.ForeColor = _current.IsProjectOverride ? Color.SteelBlue
             : _current.Entry != null ? Color.ForestGreen
             : _current.IsFound ? Color.FromArgb(190, 100, 20) : Color.Firebrick;
         _currentDetails.Text = DescribeCurrent(_current);
         var error = SetPreview(_currentPreview, _current.IsFound ? _current.PngData : null);
-        if (error != null) _currentDetails.Text += "\r\n预览失败：" + error;
+        if (error != null) _currentDetails.Text += EditorStrings.T("\r\n预览失败：", "\r\nPreview failed: ") + error;
         UpdateButtons();
     }
 
@@ -424,62 +437,71 @@ internal sealed class TextureReplaceDialog : Form
         var lines = new List<string>();
         if (current.IsProjectOverride)
         {
-            lines.Add("来源：工程贴图覆盖");
-            lines.Add("覆盖：" + current.Source);
-            lines.Add("贴图：" + (current.SourceTexture ?? _request.Name));
-            lines.Add($"尺寸：{current.Width} × {current.Height}");
+            lines.Add(EditorStrings.T("来源：工程贴图覆盖", "Source: project texture override"));
+            lines.Add(EditorStrings.T("覆盖：", "Override: ") + current.Source);
+            lines.Add(EditorStrings.T("贴图：", "Texture: ") + (current.SourceTexture ?? _request.Name));
+            lines.Add(string.Format(EditorStrings.T("尺寸：{0} × {1}", "Size: {0} × {1}"),
+                current.Width, current.Height));
             if (current.InputKind == TextureInputKind.Dds)
             {
-                lines.Add($"格式：DDS {current.Format}");
-                lines.Add($"Mip：{current.MipCount} 级");
+                lines.Add(string.Format(EditorStrings.T("格式：DDS {0}", "Format: DDS {0}"), current.Format));
+                lines.Add(string.Format(EditorStrings.T("Mip：{0} 级", "Mip: {0} levels"), current.MipCount));
             }
             else
             {
-                lines.Add("格式：PNG（覆盖层）");
+                lines.Add(EditorStrings.T("格式：PNG（覆盖层）", "Format: PNG (override)"));
             }
             if (_existing != null && _existing.StoredLength > 0)
-                lines.Add($"大小：{_existing.StoredLength:N0} 字节");
+                lines.Add(string.Format(EditorStrings.T("大小：{0:N0} 字节", "Size: {0:N0} bytes"),
+                    _existing.StoredLength));
             if (!string.IsNullOrWhiteSpace(current.Message))
-                lines.Add("预览：" + current.Message);
+                lines.Add(EditorStrings.T("预览：", "Preview: ") + current.Message);
             if (_existing != null && _existing.HasTarget)
             {
-                lines.Add($"目标：{_existing.TargetTpkName} / {_existing.TargetTextureName} · {_existing.TargetCompression}");
+                lines.Add(string.Format(EditorStrings.T("目标：{0} / {1} · {2}", "Target: {0} / {1} · {2}"),
+                    _existing.TargetTpkName, _existing.TargetTextureName, _existing.TargetCompression));
                 if (!File.Exists(_existing.TargetArchivePath))
-                    lines.Add("导出：目标档案不存在。");
+                    lines.Add(EditorStrings.T("导出：目标档案不存在。", "Export: target archive does not exist."));
                 else if (ContainerSession.PathsEqual(_existing.TargetArchivePath, _projectSourcePath))
-                    lines.Add("导出：可生成当前容器副本。");
+                    lines.Add(EditorStrings.T("导出：可生成当前容器副本。", "Export: a copy of the current container can be generated."));
                 else
-                    lines.Add("导出：外部共享包；将生成该档案的副本。");
+                    lines.Add(EditorStrings.T("导出：外部共享包；将生成该档案的副本。", "Export: external shared package; a copy of that archive will be generated."));
             }
             else
             {
-                lines.Add("导出：缺少 TPK 目标信息。");
+                lines.Add(EditorStrings.T("导出：缺少 TPK 目标信息。", "Export: target TPK information is missing."));
             }
         }
         else if (current.Entry is { } entry)
         {
-            lines.Add("来源：TPK 档案");
-            lines.Add("档案：" + entry.ArchivePath);
-            lines.Add("TPK：" + entry.TpkName);
-            lines.Add("贴图：" + entry.Name);
-            lines.Add($"尺寸：{entry.Width} × {entry.Height}");
-            lines.Add("格式：" + entry.Compression);
-            lines.Add("Mip：" + Math.Max(1, entry.MipCount) + " 级");
+            lines.Add(EditorStrings.T("来源：TPK 档案", "Source: TPK archive"));
+            lines.Add(EditorStrings.T("档案：", "Archive: ") + entry.ArchivePath);
+            lines.Add(EditorStrings.T("TPK：", "TPK: ") + entry.TpkName);
+            lines.Add(EditorStrings.T("贴图：", "Texture: ") + entry.Name);
+            lines.Add(string.Format(EditorStrings.T("尺寸：{0} × {1}", "Size: {0} × {1}"),
+                entry.Width, entry.Height));
+            lines.Add(EditorStrings.T("格式：", "Format: ") + entry.Compression);
+            lines.Add(string.Format(EditorStrings.T("Mip：{0} 级", "Mip: {0} levels"),
+                Math.Max(1, entry.MipCount)));
         }
         else if (current.IsFound)
         {
-            lines.Add("来源：松散 PNG");
-            lines.Add("文件：" + current.Source);
-            lines.Add("贴图：" + (current.SourceTexture ?? _request.Name));
+            lines.Add(EditorStrings.T("来源：松散 PNG", "Source: loose PNG"));
+            lines.Add(EditorStrings.T("文件：", "File: ") + current.Source);
+            lines.Add(EditorStrings.T("贴图：", "Texture: ") + (current.SourceTexture ?? _request.Name));
             var size = TryGetPngSize(current.PngData);
-            if (size.HasValue) lines.Add($"尺寸：{size.Value.Width} × {size.Value.Height}");
-            lines.Add("格式：PNG");
+            if (size.HasValue)
+                lines.Add(string.Format(EditorStrings.T("尺寸：{0} × {1}", "Size: {0} × {1}"),
+                    size.Value.Width, size.Value.Height));
+            lines.Add(EditorStrings.T("格式：PNG", "Format: PNG"));
         }
         else
         {
-            lines.Add("来源：未找到");
-            lines.Add("请求：" + (_request.Name ?? "(未命名)"));
-            if (!string.IsNullOrWhiteSpace(current.Message)) lines.Add("说明：" + current.Message);
+            lines.Add(EditorStrings.T("来源：未找到", "Source: not found"));
+            lines.Add(EditorStrings.T("请求：", "Request: ") +
+                      (_request.Name ?? EditorStrings.T("(未命名)", "(unnamed)")));
+            if (!string.IsNullOrWhiteSpace(current.Message))
+                lines.Add(EditorStrings.T("说明：", "Note: ") + current.Message);
         }
         return string.Join(Environment.NewLine, lines);
     }
@@ -497,8 +519,10 @@ internal sealed class TextureReplaceDialog : Form
     {
         using var dialog = new OpenFileDialog
         {
-            Title = "选择替换贴图",
-            Filter = "贴图文件 (*.png;*.dds)|*.png;*.dds|PNG 图片 (*.png)|*.png|DDS 贴图 (*.dds)|*.dds",
+            Title = EditorStrings.T("选择替换贴图", "Select replacement texture"),
+            Filter = EditorStrings.T("贴图文件", "Texture files") + " (*.png;*.dds)|*.png;*.dds|" +
+                     EditorStrings.T("PNG 图片", "PNG images") + " (*.png)|*.png|" +
+                     EditorStrings.T("DDS 贴图", "DDS textures") + " (*.dds)|*.dds",
             CheckFileExists = true
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
@@ -508,7 +532,7 @@ internal sealed class TextureReplaceDialog : Form
         }
         catch (Exception error)
         {
-            _status.Text = "无法读取贴图：" + error.Message;
+            _status.Text = EditorStrings.T("无法读取贴图：", "Unable to read texture: ") + error.Message;
             _status.ForeColor = Color.Firebrick;
         }
     }
@@ -538,7 +562,9 @@ internal sealed class TextureReplaceDialog : Form
         else
         {
             var size = TryGetPngSize(bytes) ??
-                       throw new InvalidDataException("不是可解码的 PNG，也不是有效的 2D DXT1/DXT3/DXT5 DDS。");
+                       throw new InvalidDataException(EditorStrings.T(
+                           "不是可解码的 PNG，也不是有效的 2D DXT1/DXT3/DXT5 DDS。",
+                           "Not a decodable PNG, nor a valid 2D DXT1/DXT3/DXT5 DDS."));
             _candidateKind = TextureInputKind.Png;
             _candidateSize = size;
             _candidatePreviewPng = bytes;
@@ -565,9 +591,11 @@ internal sealed class TextureReplaceDialog : Form
         if (_candidateBytes == null || _candidateSize == null)
         {
             _candidateAccepted = false;
-            _candidateState.Text = "尚未选择贴图";
+            _candidateState.Text = EditorStrings.T("尚未选择贴图", "No texture selected");
             _candidateState.ForeColor = Color.Gray;
-            _candidateDetails.Text = "尚未选择贴图。\r\n支持 PNG 和 2D DXT1/DXT3/DXT5 DDS；选择后会显示尺寸、格式、Mip 与目标校验。";
+            _candidateDetails.Text = EditorStrings.T(
+                "尚未选择贴图。\r\n支持 PNG 和 2D DXT1/DXT3/DXT5 DDS；选择后会显示尺寸、格式、Mip 与目标校验。",
+                "No texture selected yet.\r\nPNG and 2D DXT1/DXT3/DXT5 DDS are supported; selecting one shows its size, format, mip levels, and target validation.");
             SetPreview(_candidatePreview, null);
             UpdateButtons();
             return;
@@ -576,15 +604,18 @@ internal sealed class TextureReplaceDialog : Form
         var size = _candidateSize.Value;
         var lines = new List<string>
         {
-            "文件：" + _candidatePath,
-            $"尺寸：{size.Width} × {size.Height}",
+            EditorStrings.T("文件：", "File: ") + _candidatePath,
+            string.Format(EditorStrings.T("尺寸：{0} × {1}", "Size: {0} × {1}"), size.Width, size.Height),
             _candidateKind == TextureInputKind.Dds
-                ? $"格式：DDS {_candidateDds.Format}（原始字节）"
-                : "格式：PNG",
+                ? string.Format(EditorStrings.T("格式：DDS {0}（原始字节）", "Format: DDS {0} (raw bytes)"),
+                    _candidateDds.Format)
+                : EditorStrings.T("格式：PNG", "Format: PNG"),
         };
         if (_candidateKind == TextureInputKind.Dds)
-            lines.Add($"Mip：{_candidateDds.MipCount} 级");
-        lines.Add($"大小：{_candidateBytes.Length:N0} 字节");
+            lines.Add(string.Format(EditorStrings.T("Mip：{0} 级", "Mip: {0} levels"),
+                _candidateDds.MipCount));
+        lines.Add(string.Format(EditorStrings.T("大小：{0:N0} 字节", "Size: {0:N0} bytes"),
+            _candidateBytes.Length));
 
         if (_candidateKind == TextureInputKind.Dds)
         {
@@ -593,10 +624,14 @@ internal sealed class TextureReplaceDialog : Form
             if (target == null)
             {
                 _candidateAccepted = true;
-                lines.Add("目标校验：缺少目标 TPK 信息，无法校验格式、尺寸与 Mip");
-                _status.Text = "DDS 有效，但缺少目标 TPK 信息；可保存覆盖，无法导出贴图档案副本。";
+                lines.Add(EditorStrings.T(
+                    "目标校验：缺少目标 TPK 信息，无法校验格式、尺寸与 Mip",
+                    "Target validation: target TPK information is missing; format, size, and mips cannot be validated"));
+                _status.Text = EditorStrings.T(
+                    "DDS 有效，但缺少目标 TPK 信息；可保存覆盖，无法导出贴图档案副本。",
+                    "The DDS is valid but target TPK information is missing; the override can be saved, but a texture archive copy cannot be exported.");
                 _status.ForeColor = Color.FromArgb(190, 100, 20);
-                _candidateState.Text = "DDS 有效（无目标）";
+                _candidateState.Text = EditorStrings.T("DDS 有效（无目标）", "DDS valid (no target)");
                 _candidateState.ForeColor = Color.FromArgb(190, 100, 20);
             }
             else
@@ -606,46 +641,67 @@ internal sealed class TextureReplaceDialog : Form
                 if (expectedFormat == null)
                 {
                     if (!string.IsNullOrWhiteSpace(target.Value.Compression))
-                        problems.Add($"目标格式 {target.Value.Compression} 不支持导出 DDS");
+                        problems.Add(string.Format(EditorStrings.T(
+                            "目标格式 {0} 不支持导出 DDS", "Target format {0} does not support DDS export"),
+                            target.Value.Compression));
                 }
                 else if (!string.Equals(info.Format, expectedFormat, StringComparison.OrdinalIgnoreCase))
                 {
-                    problems.Add($"格式不一致（目标 {expectedFormat}，文件 {info.Format}）");
+                    problems.Add(string.Format(EditorStrings.T(
+                        "格式不一致（目标 {0}，文件 {1}）", "Format mismatch (target {0}, file {1})"),
+                        expectedFormat, info.Format));
                 }
                 if (target.Value.Width > 0 && target.Value.Height > 0 &&
                     (info.Width != target.Value.Width || info.Height != target.Value.Height))
                 {
-                    problems.Add($"尺寸不一致（目标 {target.Value.Width} × {target.Value.Height}）");
+                    problems.Add(string.Format(EditorStrings.T(
+                        "尺寸不一致（目标 {0} × {1}）", "Size mismatch (target {0} × {1})"),
+                        target.Value.Width, target.Value.Height));
                 }
                 var mipKnown = target.Value.MipCount >= 0;
                 if (mipKnown && info.MipCount != target.Value.MipCount)
-                    problems.Add($"Mip 数不一致（目标 {target.Value.MipCount}，文件 {info.MipCount}）");
+                    problems.Add(string.Format(EditorStrings.T(
+                        "Mip 数不一致（目标 {0}，文件 {1}）", "Mip count mismatch (target {0}, file {1})"),
+                        target.Value.MipCount, info.MipCount));
 
                 if (problems.Count > 0)
                 {
                     _candidateAccepted = false;
-                    lines.Add("目标校验：" + string.Join("；", problems));
-                    _status.Text = "候选 DDS 与目标 TPK 不一致，已禁用应用：" + string.Join("；", problems) + "。";
+                    lines.Add(string.Format(EditorStrings.T("目标校验：{0}", "Target validation: {0}"),
+                        string.Join(EditorStrings.T("；", "; "), problems)));
+                    _status.Text = string.Format(EditorStrings.T(
+                        "候选 DDS 与目标 TPK 不一致，已禁用应用：{0}。",
+                        "The candidate DDS does not match the target TPK; Apply is disabled: {0}."),
+                        string.Join(EditorStrings.T("；", "; "), problems));
                     _status.ForeColor = Color.Firebrick;
-                    _candidateState.Text = "DDS 不一致";
+                    _candidateState.Text = EditorStrings.T("DDS 不一致", "DDS mismatch");
                     _candidateState.ForeColor = Color.Firebrick;
                 }
                 else if (!mipKnown)
                 {
                     _candidateAccepted = true;
-                    lines.Add("目标校验：格式与尺寸匹配；目标 Mip 未知，导出时会再次核对");
-                    _status.Text = "DDS 格式与尺寸匹配；目标 Mip 未知，导出时仍会严格核对。";
+                    lines.Add(EditorStrings.T(
+                        "目标校验：格式与尺寸匹配；目标 Mip 未知，导出时会再次核对",
+                        "Target validation: format and size match; target mips are unknown and will be checked again on export"));
+                    _status.Text = EditorStrings.T(
+                        "DDS 格式与尺寸匹配；目标 Mip 未知，导出时仍会严格核对。",
+                        "DDS format and size match; target mips are unknown and will still be strictly checked on export.");
                     _status.ForeColor = Color.FromArgb(190, 100, 20);
-                    _candidateState.Text = "DDS 格式/尺寸匹配";
+                    _candidateState.Text = EditorStrings.T("DDS 格式/尺寸匹配", "DDS format/size match");
                     _candidateState.ForeColor = Color.FromArgb(190, 100, 20);
                 }
                 else
                 {
                     _candidateAccepted = true;
-                    lines.Add($"目标校验：格式 {info.Format}、尺寸和 {info.MipCount} 级 Mip 均匹配");
-                    _status.Text = "候选 DDS 的格式、尺寸与 Mip 均匹配，可以应用覆盖。";
+                    lines.Add(string.Format(EditorStrings.T(
+                        "目标校验：格式 {0}、尺寸和 {1} 级 Mip 均匹配",
+                        "Target validation: format {0}, size, and {1} mip levels all match"),
+                        info.Format, info.MipCount));
+                    _status.Text = EditorStrings.T(
+                        "候选 DDS 的格式、尺寸与 Mip 均匹配，可以应用覆盖。",
+                        "The candidate DDS format, size, and mip count all match; the override can be applied.");
                     _status.ForeColor = Color.ForestGreen;
-                    _candidateState.Text = "DDS 完全匹配";
+                    _candidateState.Text = EditorStrings.T("DDS 完全匹配", "DDS matches target");
                     _candidateState.ForeColor = Color.ForestGreen;
                 }
             }
@@ -656,40 +712,50 @@ internal sealed class TextureReplaceDialog : Form
             if (currentSize == null)
             {
                 _candidateAccepted = true;
-                lines.Add("尺寸校验：当前贴图缺失，无法校验");
-                _status.Text = "当前贴图缺失，无法校验尺寸；仍可作为覆盖层应用。";
+                lines.Add(EditorStrings.T("尺寸校验：当前贴图缺失，无法校验", "Size validation: the current texture is missing, so size cannot be validated"));
+                _status.Text = EditorStrings.T(
+                    "当前贴图缺失，无法校验尺寸；仍可作为覆盖层应用。",
+                    "The current texture is missing, so its size cannot be validated; the file can still be applied as an override.");
                 _status.ForeColor = Color.FromArgb(190, 100, 20);
-                _candidateState.Text = "当前贴图缺失";
+                _candidateState.Text = EditorStrings.T("当前贴图缺失", "Current texture missing");
                 _candidateState.ForeColor = Color.FromArgb(190, 100, 20);
             }
             else if (currentSize.Value == size)
             {
                 _candidateAccepted = true;
-                lines.Add($"尺寸校验：匹配（{currentSize.Value.Width} × {currentSize.Value.Height}）");
-                _status.Text = "候选 PNG 尺寸匹配，可以应用覆盖。";
+                lines.Add(string.Format(EditorStrings.T(
+                    "尺寸校验：匹配（{0} × {1}）", "Size validation: match ({0} × {1})"),
+                    currentSize.Value.Width, currentSize.Value.Height));
+                _status.Text = EditorStrings.T("候选 PNG 尺寸匹配，可以应用覆盖。", "The candidate PNG size matches; the override can be applied.");
                 _status.ForeColor = Color.ForestGreen;
-                _candidateState.Text = "尺寸匹配";
+                _candidateState.Text = EditorStrings.T("尺寸匹配", "Size matches");
                 _candidateState.ForeColor = Color.ForestGreen;
             }
             else
             {
                 _candidateAccepted = false;
-                lines.Add($"尺寸校验：不一致（当前 {currentSize.Value.Width} × {currentSize.Value.Height}）");
-                _status.Text = "候选 PNG 尺寸与当前贴图不一致，已禁用应用。";
+                lines.Add(string.Format(EditorStrings.T(
+                    "尺寸校验：不一致（当前 {0} × {1}）", "Size validation: mismatch (current {0} × {1})"),
+                    currentSize.Value.Width, currentSize.Value.Height));
+                _status.Text = EditorStrings.T(
+                    "候选 PNG 尺寸与当前贴图不一致，已禁用应用。",
+                    "The candidate PNG size does not match the current texture; Apply is disabled.");
                 _status.ForeColor = Color.Firebrick;
-                _candidateState.Text = "尺寸不一致";
+                _candidateState.Text = EditorStrings.T("尺寸不一致", "Size mismatch");
                 _candidateState.ForeColor = Color.Firebrick;
             }
         }
 
         if (!string.IsNullOrWhiteSpace(_candidatePreviewError))
-            lines.Add("预览：解码失败 - " + _candidatePreviewError +
-                      "（需配置 Binary/DevIL；不影响保存 DDS 原始字节）");
+            lines.Add(EditorStrings.T("预览：解码失败 - ", "Preview: decoding failed - ") +
+                      _candidatePreviewError +
+                      EditorStrings.T("（需配置 Binary/DevIL；不影响保存 DDS 原始字节）",
+                          " (Binary/DevIL must be configured; saving the raw DDS bytes is unaffected)"));
         else if (_candidateKind == TextureInputKind.Dds && _candidatePreviewPng == null)
-            lines.Add("预览：DDS 解码不可用。");
+            lines.Add(EditorStrings.T("预览：DDS 解码不可用。", "Preview: DDS decoding is unavailable."));
         _candidateDetails.Text = string.Join(Environment.NewLine, lines);
         var error = SetPreview(_candidatePreview, _candidatePreviewPng);
-        if (error != null) _candidateDetails.Text += "\r\n预览失败：" + error;
+        if (error != null) _candidateDetails.Text += EditorStrings.T("\r\n预览失败：", "\r\nPreview failed: ") + error;
         UpdateButtons();
     }
 
@@ -711,12 +777,12 @@ internal sealed class TextureReplaceDialog : Form
             _current = _resolveCurrent();
             RefreshCurrent();
             RefreshCandidate();
-            _status.Text = "已应用工程贴图覆盖（未保存工程）。";
+            _status.Text = EditorStrings.T("已应用工程贴图覆盖（未保存工程）。", "Project texture override applied (project not saved).");
             _status.ForeColor = Color.ForestGreen;
         }
         catch (Exception error)
         {
-            _status.Text = "应用失败：" + error.Message;
+            _status.Text = EditorStrings.T("应用失败：", "Apply failed: ") + error.Message;
             _status.ForeColor = Color.Firebrick;
         }
     }
@@ -736,12 +802,12 @@ internal sealed class TextureReplaceDialog : Form
             _current = _resolveCurrent();
             RefreshCurrent();
             RefreshCandidate();
-            _status.Text = "已移除工程贴图覆盖（未保存工程）。";
+            _status.Text = EditorStrings.T("已移除工程贴图覆盖（未保存工程）。", "Project texture override removed (project not saved).");
             _status.ForeColor = Color.ForestGreen;
         }
         catch (Exception error)
         {
-            _status.Text = "移除失败：" + error.Message;
+            _status.Text = EditorStrings.T("移除失败：", "Remove failed: ") + error.Message;
             _status.ForeColor = Color.Firebrick;
         }
     }
@@ -752,7 +818,7 @@ internal sealed class TextureReplaceDialog : Form
         var targetArchive = _existing.TargetArchivePath;
         if (string.IsNullOrWhiteSpace(targetArchive) || !File.Exists(targetArchive))
         {
-            _status.Text = "目标档案不存在，无法导出贴图档案副本。";
+            _status.Text = EditorStrings.T("目标档案不存在，无法导出贴图档案副本。", "The target archive does not exist; a texture archive copy cannot be exported.");
             _status.ForeColor = Color.Firebrick;
             return;
         }
@@ -760,8 +826,9 @@ internal sealed class TextureReplaceDialog : Form
         if (string.IsNullOrWhiteSpace(extension)) extension = ".lzc";
         using var dialog = new SaveFileDialog
         {
-            Title = "导出贴图档案副本",
-            Filter = $"贴图档案副本 (*{extension})|*{extension}",
+            Title = EditorStrings.T("导出贴图档案副本", "Export texture archive copy"),
+            Filter = EditorStrings.T("贴图档案副本", "Texture archive copy") +
+                     $" (*{extension})|*{extension}",
             DefaultExt = extension.TrimStart('.'),
             FileName = Path.GetFileNameWithoutExtension(targetArchive) + ".texture" + extension,
             OverwritePrompt = true
@@ -769,7 +836,7 @@ internal sealed class TextureReplaceDialog : Form
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         if (ContainerSession.PathsEqual(dialog.FileName, targetArchive))
         {
-            _status.Text = "输出档案不能覆盖目标档案。";
+            _status.Text = EditorStrings.T("输出档案不能覆盖目标档案。", "The output archive cannot overwrite the target archive.");
             _status.ForeColor = Color.Firebrick;
             return;
         }
@@ -784,12 +851,12 @@ internal sealed class TextureReplaceDialog : Form
                 _status.ForeColor = Color.Firebrick;
                 return;
             }
-            _status.Text = "已导出贴图档案副本：" + dialog.FileName;
+            _status.Text = EditorStrings.T("已导出贴图档案副本：", "Texture archive copy exported: ") + dialog.FileName;
             _status.ForeColor = Color.ForestGreen;
         }
         catch (Exception error)
         {
-            _status.Text = "导出失败：" + error.Message;
+            _status.Text = EditorStrings.T("导出失败：", "Export failed: ") + error.Message;
             _status.ForeColor = Color.Firebrick;
         }
         finally

@@ -106,11 +106,11 @@ internal sealed class WorkspaceDocument
     {
         get
         {
-            var text = Location + (IsDirty ? "（未保存）" : "");
+            var text = Location + (IsDirty ? EditorStrings.T("（未保存）"," (unsaved)") : "");
             if (Project == null && !string.Equals(SourcePath, FilePath, StringComparison.OrdinalIgnoreCase))
-                text += "\n来源: " + SourcePath;
+                text += EditorStrings.T("\n来源: ","\nSource: ") + SourcePath;
             if (!string.IsNullOrEmpty(LoadError))
-                text += "\n读取失败: " + LoadError;
+                text += EditorStrings.T("\n读取失败: ","\nLoad failed: ") + LoadError;
             return text;
         }
     }
@@ -172,11 +172,11 @@ internal sealed class WorkspaceDocument
         if (Project == null)
         {
             if (loader == null) throw new ArgumentNullException(nameof(loader));
-            return loader(FilePath, IsJson) ?? throw new InvalidDataException("解析器没有返回包模型。");
+            return loader(FilePath, IsJson) ?? throw new InvalidDataException(EditorStrings.T("解析器没有返回包模型。","The parser did not return a package model."));
         }
 
         var content = Project.ReadFng(Block);
-        var package = readContainerPackage(content) ?? throw new InvalidDataException("解析器没有返回包模型。");
+        var package = readContainerPackage(content) ?? throw new InvalidDataException(EditorStrings.T("解析器没有返回包模型。","The parser did not return a package model."));
         ContainerSource = content.Source;
         return package;
     }
@@ -195,7 +195,7 @@ internal sealed class WorkspaceDocument
 
     public void MarkDirty()
     {
-        History?.Commit("编辑文档");
+        History?.Commit(EditorStrings.T("编辑文档","Edit document"));
         IsDirty = History?.IsDirty ?? true;
     }
 
@@ -227,7 +227,7 @@ internal sealed class WorkspaceDocument
         return true;
     }
 
-    public void RecordLoadFailure(Exception error) => LoadError = error?.Message ?? "未知错误";
+    public void RecordLoadFailure(Exception error) => LoadError = error?.Message ?? EditorStrings.T("未知错误","Unknown error");
 
     private void ApplyPackageName(Package package)
     {

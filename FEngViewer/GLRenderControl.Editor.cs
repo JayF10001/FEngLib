@@ -90,9 +90,9 @@ public partial class GLRenderControl
         var preview=new PackageAnimationPreview(package);
         SelectedNode=null;
         if(preview.ObjectCount==0)
-        {EditorStatus?.Invoke("当前 FNG 没有可自动播放的展示动画，保持初始布局。");return;}
+        {EditorStatus?.Invoke(EditorStrings.T("当前 FNG 没有可自动播放的展示动画，保持初始布局。","This FNG has no showcase animation to play automatically; keeping the initial layout."));return;}
         _packagePreview=preview;_previewClock.Restart();
-        EditorStatus?.Invoke($"全体动画预览：{preview.ObjectCount} 个对象，30 秒后回到初始布局。");
+        EditorStatus?.Invoke(string.Format(EditorStrings.T("全体动画预览：{0} 个对象，30 秒后回到初始布局。","Previewing all animations: {0} objects; returning to the initial layout after 30 seconds."),preview.ObjectCount));
         PreviewStateChanged?.Invoke();RequestFrame();
     }
     public void PausePreview()
@@ -159,18 +159,18 @@ public partial class GLRenderControl
     {
         if (node == null) return false;
         if(node.GetObject().Type is not (ObjectType.Image or ObjectType.ColoredImage or ObjectType.MultiImage or ObjectType.SimpleImage or ObjectType.String or ObjectType.Group))
-        {EditorStatus?.Invoke("此类型暂不支持画布变换，请使用高级属性。");return false;}
-        if (node.GetObject().Flags.HasFlag(ObjectFlags.ObjectLocked)) { EditorStatus?.Invoke("对象已锁定"); return false; }
-        if (node.PoseError != null) { EditorStatus?.Invoke("轨道无法求值："+node.PoseError); return false; }
+        {EditorStatus?.Invoke(EditorStrings.T("此类型暂不支持画布变换，请使用高级属性。","Canvas transforms are not supported for this object type; use the advanced properties."));return false;}
+        if (node.GetObject().Flags.HasFlag(ObjectFlags.ObjectLocked)) { EditorStatus?.Invoke(EditorStrings.T("对象已锁定","Object is locked")); return false; }
+        if (node.PoseError != null) { EditorStatus?.Invoke(EditorStrings.T("轨道无法求值：","Tracks cannot be evaluated: ")+node.PoseError); return false; }
         if (!RenderGeometry.TryParentPlaneInverse(node,out _))
-        { EditorStatus?.Invoke("父变换或尺寸不可逆，无法在画布变换"); return false; }
+        { EditorStatus?.Invoke(EditorStrings.T("父变换或尺寸不可逆，无法在画布变换","The parent transform or size is not invertible; the canvas cannot transform this object")); return false; }
         if(handle.StartsWith("scale") && (Math.Abs(node.EvaluatedData.Size.X)<0.000001f || Math.Abs(node.EvaluatedData.Size.Y)<0.000001f))
-        {EditorStatus?.Invoke("零尺寸轴无法按比例缩放，请检查高级属性。");return false;}
+        {EditorStatus?.Invoke(EditorStrings.T("零尺寸轴无法按比例缩放，请检查高级属性。","An axis with zero size cannot be scaled proportionally; check the advanced properties."));return false;}
         var rot=node.EvaluatedData.Rotation;
         var parent=node.ParentTransform;
         if((handle.StartsWith("scale") || handle=="rotate") && (Math.Abs(rot.X)>0.0001f || Math.Abs(rot.Y)>0.0001f ||
             Math.Abs(parent.M13)>0.0001f || Math.Abs(parent.M23)>0.0001f || Math.Abs(parent.M31)>0.0001f || Math.Abs(parent.M32)>0.0001f))
-        {EditorStatus?.Invoke("三维倾斜姿态请使用高级属性；画布手柄仅编辑二维旋转与缩放。");return false;}
+        {EditorStatus?.Invoke(EditorStrings.T("三维倾斜姿态请使用高级属性；画布手柄仅编辑二维旋转与缩放。","Use the advanced properties for tilted 3D poses; canvas handles only edit 2D rotation and scale."));return false;}
         return true;
     }
     private PointF PivotPoint(RenderTreeNode node)
@@ -486,7 +486,7 @@ public partial class GLRenderControl
         if(_packagePreview!=null)
         {
             if(elapsed>=PackageAnimationPreview.DurationMilliseconds)
-            {ResetPreview();EditorStatus?.Invoke("全体动画预览结束，已回到初始布局。可点击“全体预览”再次播放。");return;}
+            {ResetPreview();EditorStatus?.Invoke(EditorStrings.T("全体动画预览结束，已回到初始布局。可点击“全体预览”再次播放。","Preview finished; returned to the initial layout. Click \"Preview all\" to play it again."));return;}
             _renderer.PreviewObject=null;_renderer.PreviewScript=null;
             _renderer.PreviewFrames=_packagePreview.Sample(elapsed);
             return;

@@ -58,7 +58,7 @@ public partial class PackageView
             _textureResolver.Preload();
             var errors = _textureResolver.Sources.OfType<ArchiveTextureSource>().SelectMany(archive => archive.Errors).Take(3).ToArray();
             if (errors.Length > 0)
-                _workspace.StatusMessage = "贴图来源错误：" + string.Join("；", errors);
+                _workspace.StatusMessage = EditorStrings.T("贴图来源错误：","Texture source error: ") + string.Join(EditorStrings.T("；","; "), errors);
         }
         finally
         {
@@ -87,12 +87,12 @@ public partial class PackageView
             BuildTextureResolver();
             PrepareTextureSources(_boundDocument ?? _previewDocument);
             RefreshTextureSources();
-            _workspace.StatusMessage = $"贴图来源：{_textureSourceSettings.Archives.Count} 个档案";
+            _workspace.StatusMessage = string.Format(EditorStrings.T("贴图来源：{0} 个档案","Texture sources: {0} archives"), _textureSourceSettings.Archives.Count);
             SetFormDetails();
         }
         catch (Exception error)
         {
-            _workspace.StatusMessage = "贴图来源加载失败：" + error.Message;
+            _workspace.StatusMessage = EditorStrings.T("贴图来源加载失败：","Texture sources failed to load: ") + error.Message;
             SetFormDetails();
         }
         finally
@@ -125,7 +125,7 @@ public partial class PackageView
     {
         var document = _boundDocument ?? ActiveDocument;
         if (request == null || !IsContainerEditDocument() || document?.Block == null)
-            throw new InvalidOperationException("当前不是容器 FNG 编辑标签。");
+            throw new InvalidOperationException(EditorStrings.T("当前不是容器 FNG 编辑标签。","This is not a container FNG edit tab."));
         var entry = underlying?.Entry;
         if (inputKind == TextureInputKind.Dds)
             return ContainerTextureOverride.CreateDds(document.Block.Offset, request.ID,
@@ -149,15 +149,15 @@ public partial class PackageView
     private string WriteTextureCopy(ContainerTextureOverride replacement, string targetPath)
     {
         if (_containerProject == null || replacement == null || !replacement.HasTarget)
-            return "没有可导出的 TPK 目标。";
+            return EditorStrings.T("没有可导出的 TPK 目标。","There is no TPK target to export.");
         var sourcePath = replacement.TargetArchivePath;
         if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
-            return "目标档案不存在，无法导出贴图档案副本。";
+            return EditorStrings.T("目标档案不存在，无法导出贴图档案副本。","The target archive does not exist, so the texture archive copy cannot be exported.");
         if (ContainerSession.PathsEqual(sourcePath, targetPath))
-            return "输出档案不能覆盖目标档案。";
+            return EditorStrings.T("输出档案不能覆盖目标档案。","The output archive must not overwrite the target archive.");
         var compression = replacement.TargetCompression?.ToUpperInvariant();
         if (compression is not ("TEXCOMP_DXTC1" or "TEXCOMP_DXTC3" or "TEXCOMP_DXTC5"))
-            return $"暂不支持导出格式：{replacement.TargetCompression}。";
+            return string.Format(EditorStrings.T("暂不支持导出格式：{0}。","This export format is not supported yet: {0}."), replacement.TargetCompression);
         try
         {
             UseWaitCursor = true;
@@ -167,7 +167,7 @@ public partial class PackageView
                 using var sha = SHA256.Create();
                 var sourceHash = Convert.ToHexString(sha.ComputeHash(source));
                 if (!string.Equals(sourceHash, _containerProject.Index.SourceSha256, StringComparison.OrdinalIgnoreCase))
-                    return "来源容器已改变，请重新打开容器工程。";
+                    return EditorStrings.T("来源容器已改变，请重新打开容器工程。","The source container has changed; reopen the container project.");
             }
             var report = ContainerTextureWriteBack.Write(sourcePath, targetPath,
                 new[]
@@ -188,7 +188,7 @@ public partial class PackageView
                         MipCount = replacement.MipCount,
                     }
                 });
-            _workspace.StatusMessage = $"已导出贴图档案副本 · {Path.GetFileName(report.OutputPath)}";
+            _workspace.StatusMessage = string.Format(EditorStrings.T("已导出贴图档案副本 · {0}","Texture archive copy exported · {0}"), Path.GetFileName(report.OutputPath));
             SetFormDetails();
             return null;
         }
@@ -200,12 +200,12 @@ public partial class PackageView
 
     private string ApplyTextureOverride(ContainerTextureOverride replacement)
     {
-        if (replacement == null) return "没有可应用的贴图覆盖。";
-        if (!IsContainerEditDocument() || _boundDocument?.Block == null) return "当前不是容器 FNG 编辑标签。";
+        if (replacement == null) return EditorStrings.T("没有可应用的贴图覆盖。","There is no texture override to apply.");
+        if (!IsContainerEditDocument() || _boundDocument?.Block == null) return EditorStrings.T("当前不是容器 FNG 编辑标签。","This is not a container FNG edit tab.");
         _textureOverrides[(replacement.FngOffset, replacement.RequestId)] = replacement;
         _textureOverridesDirty = true;
         RefreshTextureOverrideSources();
-        _workspace.StatusMessage = "已应用工程贴图覆盖（未保存工程）";
+        _workspace.StatusMessage = EditorStrings.T("已应用工程贴图覆盖（未保存工程）","Project texture override applied (project not saved)");
         RefreshWorkspaceState();
         SetFormDetails();
         return null;
@@ -213,12 +213,12 @@ public partial class PackageView
 
     private string RemoveTextureOverride(ResourceRequest request)
     {
-        if (request == null) return "没有可移除的贴图覆盖。";
-        if (!IsContainerEditDocument() || _boundDocument?.Block == null) return "当前不是容器 FNG 编辑标签。";
+        if (request == null) return EditorStrings.T("没有可移除的贴图覆盖。","There is no texture override to remove.");
+        if (!IsContainerEditDocument() || _boundDocument?.Block == null) return EditorStrings.T("当前不是容器 FNG 编辑标签。","This is not a container FNG edit tab.");
         if (!_textureOverrides.Remove((_boundDocument.Block.Offset, request.ID))) return null;
         _textureOverridesDirty = true;
         RefreshTextureOverrideSources();
-        _workspace.StatusMessage = "已移除工程贴图覆盖（未保存工程）";
+        _workspace.StatusMessage = EditorStrings.T("已移除工程贴图覆盖（未保存工程）","Project texture override removed (project not saved)");
         RefreshWorkspaceState();
         SetFormDetails();
         return null;
@@ -264,12 +264,12 @@ public partial class PackageView
             using var dialog = new TextureSourceDialog(resolution, request, archiveSource,
                 _containerProject.BaselinePath, _boundDocument?.CaptionName ?? "", objectName);
             dialog.ShowDialog(this);
-            _workspace.StatusMessage = $"贴图来源：{resolution.Status}（只读浏览，未修改工程）";
+            _workspace.StatusMessage = string.Format(EditorStrings.T("贴图来源：{0}（只读浏览，未修改工程）","Texture source: {0} (read-only view; the project was not modified)"), resolution.Status);
             SetFormDetails();
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, error.Message, "无法查看贴图来源", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, error.Message, EditorStrings.T("无法查看贴图来源","Cannot view the texture source"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -298,7 +298,7 @@ public partial class PackageView
         }
         catch (Exception error)
         {
-            MessageBox.Show(this, error.Message, "无法替换贴图", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, error.Message, EditorStrings.T("无法替换贴图","Cannot replace the texture"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }

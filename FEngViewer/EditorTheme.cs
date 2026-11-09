@@ -15,7 +15,10 @@ internal static class EditorTheme
     public static void Apply(Control root)
     {
         if(root is GLRenderControl) return;
-        if(root is Label or Button or GroupBox) root.Text=EditorStrings.Translate(root.Text);
+        // Static copy is translated in both directions. TextBox, NumericUpDown and ComboBox are
+        // user input (or data) and must keep exactly what the user or the FNG provided.
+        if(root is Form or Label or ButtonBase or GroupBox or TabPage or LinkLabel)
+            root.Text=EditorStrings.Translate(root.Text);
         root.BackColor=root is TextBoxBase or NumericUpDown or ComboBox or TreeView or PropertyGrid?Input:Surface;
         root.ForeColor=Text;
         if(root is PropertyGrid grid)
@@ -23,6 +26,7 @@ internal static class EditorTheme
             grid.ViewBackColor=Input; grid.ViewForeColor=Text; grid.LineColor=Border;
             grid.HelpBackColor=Surface; grid.HelpForeColor=Text; grid.CategoryForeColor=Text;
             grid.CommandsBackColor=Surface; grid.CommandsForeColor=Text;
+            grid.Refresh();
         }
         if(root is Button button) { button.FlatStyle=FlatStyle.Flat; button.FlatAppearance.BorderColor=Border; }
         if(root is ToolStrip strip)
@@ -36,7 +40,16 @@ internal static class EditorTheme
     }
     private static void ApplyItem(ToolStripItem item)
     {
-        item.Text=EditorStrings.Translate(item.Text);
+        if(item is ToolStripComboBox combo)
+        {
+            for(var index=0;index<combo.Items.Count;index++)
+                if(combo.Items[index] is string text) combo.Items[index]=EditorStrings.Translate(text);
+            // An editable combo box can hold user input, which must not be rewritten; only a
+            // drop-down list mirrors its (translated) selected item.
+            if(combo.DropDownStyle==ComboBoxStyle.DropDownList && combo.SelectedIndex>=0)
+                combo.Text=combo.Items[combo.SelectedIndex] as string ?? combo.Text;
+        }
+        else item.Text=EditorStrings.Translate(item.Text);
         item.BackColor=Surface; item.ForeColor=Text;
         if(item is ToolStripDropDownItem menu) foreach(ToolStripItem child in menu.DropDownItems) ApplyItem(child);
     }

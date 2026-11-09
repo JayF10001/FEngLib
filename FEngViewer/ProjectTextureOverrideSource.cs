@@ -17,7 +17,7 @@ internal sealed class ProjectTextureOverrideSource : ITextureSource
             .ToDictionary(texture => texture.RequestId);
     }
 
-    public string Name => "工程贴图覆盖";
+    public string Name => EditorStrings.T("工程贴图覆盖","Project texture override");
     public int Count => _overrides.Count;
 
     public void Preload()
@@ -41,7 +41,7 @@ internal sealed class ProjectTextureOverrideSource : ITextureSource
         {
             // Keep the override authoritative for metadata and validation even if the optional
             // DevIL/Binary preview decoder is not available in this session.
-            previewError = "DDS 预览解码失败：" + error.Message;
+            previewError = EditorStrings.T("DDS 预览解码失败：","DDS preview decoding failed: ") + error.Message;
         }
         return new TextureLookupResult
         {
@@ -49,7 +49,7 @@ internal sealed class ProjectTextureOverrideSource : ITextureSource
             RequestedName = name,
             RequestedId = resourceId,
             PngData = preview,
-            Source = "工程覆盖 · " + texture.SourceName,
+            Source = EditorStrings.T("工程覆盖 · ","Project override · ") + texture.SourceName,
             SourceTexture = texture.RequestName,
             Message = previewError,
             IsProjectOverride = true,

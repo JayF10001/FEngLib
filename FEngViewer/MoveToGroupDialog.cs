@@ -27,7 +27,7 @@ internal sealed class MoveToGroupDialog : Form
 
     public MoveToGroupDialog(Package package, IObject<ObjectData> moving)
     {
-        Text = "移动到组";
+        Text = EditorStrings.T("移动到组", "Move to group");
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -37,7 +37,8 @@ internal sealed class MoveToGroupDialog : Form
 
         var label = new Label
         {
-            Text = $"把“{moving?.Name ?? "未命名对象"}”移动到：",
+            Text = string.Format(EditorStrings.T("把“{0}”移动到：", "Move “{0}” to:"),
+                moving?.Name ?? EditorStrings.T("未命名对象", "Unnamed object")),
             Dock = DockStyle.Top,
             AutoSize = false,
             Height = 28,
@@ -47,8 +48,8 @@ internal sealed class MoveToGroupDialog : Form
         body.Controls.Add(groups);
         body.Controls.Add(label);
 
-        var ok = new Button { Text = "确定", DialogResult = DialogResult.OK, AutoSize = true };
-        var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, AutoSize = true };
+        var ok = new Button { Text = EditorStrings.T("确定", "OK"), DialogResult = DialogResult.OK, AutoSize = true };
+        var cancel = new Button { Text = EditorStrings.T("取消", "Cancel"), DialogResult = DialogResult.Cancel, AutoSize = true };
         var buttons = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
@@ -65,14 +66,16 @@ internal sealed class MoveToGroupDialog : Form
         CancelButton = cancel;
         EditorTheme.Apply(this);
 
-        groups.Items.Add(new Choice { Parent = null, Text = "（根级，不属于任何组）" });
+        groups.Items.Add(new Choice { Parent = null, Text = EditorStrings.T("（根级，不属于任何组）", "(Root level, not in any group)") });
         foreach (var group in package.Objects.OfType<Group>()
                      .Where(g => !ReferenceEquals(g, moving) && !IsDescendant(g, moving)))
         {
             groups.Items.Add(new Choice
             {
                 Parent = group,
-                Text = $"{DepthPrefix(group, package)}{group.Name ?? "未命名组"}  0x{group.Guid:X8}",
+                Text = DepthPrefix(group, package) +
+                       (group.Name ?? EditorStrings.T("未命名组", "Unnamed group")) +
+                       $"  0x{group.Guid:X8}",
             });
         }
 

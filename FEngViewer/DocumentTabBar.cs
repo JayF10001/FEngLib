@@ -38,7 +38,8 @@ internal sealed class DocumentTabBar : Control
     private int CloseBoxSize => Math.Max(12, LineHeight - 2);
     private int ScrollButtonWidth => Math.Max(16, LineHeight + 2);
     private int TabGap => Math.Max(2, LineHeight / 8);
-    private int WorkspaceWidth => TextRenderer.MeasureText("工作区", Font).Width + TabPadding * 3 + LineHeight;
+    private static string WorkspaceLabel => EditorStrings.T("工作区", "Workspace");
+    private int WorkspaceWidth => TextRenderer.MeasureText(WorkspaceLabel, Font).Width + TabPadding * 3 + LineHeight;
     private Rectangle WorkspaceRect => new(0, TabTop, WorkspaceWidth, Math.Max(18, Height - TabTop));
 
     /// <summary>Height the strip wants for the current font.</summary>
@@ -86,6 +87,13 @@ internal sealed class DocumentTabBar : Control
     }
 
     public int ItemCount => _items.Count;
+
+    /// <summary>Re-measures the strip after the UI language changed.</summary>
+    public void RefreshLanguage()
+    {
+        MeasureTabs();
+        Invalidate();
+    }
 
     public int SelectedIndex
     {
@@ -248,7 +256,7 @@ internal sealed class DocumentTabBar : Control
             g.FillRectangle(folder, icon.Left, icon.Top + iconSize / 3, iconSize, iconSize * 2 / 3);
         var workspaceText = new Rectangle(icon.Right + TabPadding, workspace.Top,
             WorkspaceWidth - icon.Right - TabPadding, workspace.Height);
-        TextRenderer.DrawText(g, "工作区", Font, workspaceText,
+        TextRenderer.DrawText(g, WorkspaceLabel, Font, workspaceText,
             _selectedIndex < 0 ? SystemColors.HighlightText : EditorTheme.Text,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
 
