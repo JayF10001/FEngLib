@@ -10,7 +10,10 @@ using FEngRender.Scripts;
 
 namespace FEngRender.Data;
 
-public readonly record struct ScriptPreviewFrame(uint ScriptId, int Time);
+public readonly record struct ScriptPreviewFrame(uint ScriptId, int Time)
+{
+    public ScriptTracks DraftTracks { get; init; } = null;
+}
 
 /// <summary>A display preview, not a simulation of the game's message dispatch. Each object gets
 /// one existing display script; sampling never changes package objects, flags, scripts or tracks.</summary>

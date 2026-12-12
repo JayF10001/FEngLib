@@ -8,11 +8,16 @@ namespace FEngLib.Assets;
 
 internal static class BinaryRebuildValidation
 {
-    internal static List<string> OtherResources(string path, out bool jdlz)
+    internal static byte[] ReadLogicalBytes(string path, out bool jdlz)
     {
         var bytes = File.ReadAllBytes(path);
         jdlz = bytes.Length >= 4 && BitConverter.ToUInt32(bytes, 0) == 0x5A4C444A;
-        if (jdlz) bytes = BinaryRuntime.Decompress(bytes);
+        return jdlz ? BinaryRuntime.Decompress(bytes) : bytes;
+    }
+
+    internal static List<string> OtherResources(string path, out bool jdlz)
+    {
+        var bytes = ReadLogicalBytes(path, out jdlz);
         var result = new List<string>();
         for (var offset = 0; offset < bytes.Length;)
         {
@@ -43,6 +48,17 @@ internal static class BinaryRebuildValidation
             var target = plan.Items.SingleOrDefault(i => string.Equals(i.PackageName, entry.Name, StringComparison.OrdinalIgnoreCase));
             if (entry.Sha256 != (target?.ReplacementSha256 ?? hash))
                 throw new InvalidDataException("重建后的 FNG 内容不符：" + entry.Name);
+        }
+        if (plan.PreserveUntouchedBlocks)
+        {
+            var bytes = ReadLogicalBytes(path, out var wrapped);
+            using var stream = new MemoryStream(bytes, writable: false);
+            var blocks = ContainerBlockIndex.Scan(stream, path, container.SourceLength,
+                container.SourceSha256, hashBlocks: true).Blocks.ToDictionary(block => block.Offset);
+            if (wrapped != plan.PreserveJdlz || plan.ExpectedBlocks.Any(expected =>
+                !blocks.TryGetValue(expected.Offset, out var block) || block.Sha256 != expected.Sha256))
+                throw new InvalidDataException("导入后源容器封装或非目标块内容发生变化。");
+            return;
         }
         var resources = OtherResources(path, out var jdlz);
         if (jdlz != plan.PreserveJdlz || !resources.SequenceEqual(plan.ExpectedOtherResources))

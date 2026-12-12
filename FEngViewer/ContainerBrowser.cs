@@ -177,6 +177,7 @@ internal sealed class ContainerBrowser : Form
         buttons.Controls.Add(_extractAll);
         buttons.Controls.Add(_extractSelected);
         buttons.Controls.Add(_binaryRuntime);
+        _binaryRuntime.Visible = !BinaryRuntime.HasBundledRuntime;
         return buttons;
     }
 

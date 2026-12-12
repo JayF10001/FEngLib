@@ -261,7 +261,7 @@ public class FrontendChunkWriter
                                 });
                             }
 
-                            var tracks = GetScriptTracks(script);
+                            var tracks = GetScriptTracks(script.GetTracks());
 
                             bw.WriteTag(ScriptHeader, bw =>
                             {
@@ -320,9 +320,8 @@ public class FrontendChunkWriter
         });
     }
 
-    private List<(Track track, uint offset)> GetScriptTracks(Script script)
+    internal static List<(Track track, uint offset)> GetScriptTracks(ScriptTracks scriptTracks)
     {
-        var scriptTracks = script.GetTracks();
         var tracks = new List<(Track track, uint offset)>();
 
         if (scriptTracks.Color is { } colorTrack)
@@ -403,6 +402,27 @@ public class FrontendChunkWriter
                 });
             }
         });
+
+        if (Package.MessageDefinitions.Count != 0)
+        {
+            writer.WriteChunk(MessageDefinitions, bw =>
+            {
+                foreach (var definition in Package.MessageDefinitions)
+                {
+                    bw.WriteTag(MessageDefinitionName, tag =>
+                    {
+                        tag.WriteCString(definition.Name ?? "");
+                        tag.AlignWriter(4);
+                    });
+                    if (definition.Category == null) continue;
+                    bw.WriteTag(MessageDefinitionCategory, tag =>
+                    {
+                        tag.WriteCString(definition.Category);
+                        tag.AlignWriter(4);
+                    });
+                }
+            });
+        }
     }
 
     private void WriteMessageResponse(MessageResponse msgr, BinaryWriter bw)

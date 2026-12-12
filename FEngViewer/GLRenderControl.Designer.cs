@@ -44,7 +44,7 @@ namespace FEngViewer
             this.openglControl1.Name = "openglControl1";
             this.openglControl1.OpenGLVersion = SharpGL.Version.OpenGLVersion.OpenGL2_1;
             this.openglControl1.RenderContextType = SharpGL.RenderContextType.DIBSection;
-            this.openglControl1.RenderTrigger = SharpGL.RenderTrigger.TimerBased;
+            this.openglControl1.RenderTrigger = SharpGL.RenderTrigger.Manual;
             this.openglControl1.Size = new System.Drawing.Size(640, 480);
             this.openglControl1.TabIndex = 0;
             this.openglControl1.OpenGLInitialized += new System.EventHandler(this.openglControl1_OpenGLInitialized);

@@ -12,8 +12,7 @@ using System.Text.Json;
 
 namespace FEngLib.Assets;
 
-/// <summary>Optional adapter for the installed Binary 2.9 / Nikki 1.6.5 runtime.
-/// No Binary binaries or research directories are part of the application build.</summary>
+/// <summary>Adapter for the Binary 2.9 / Nikki 1.6.5 runtime bundled with the editor or supplied by other hosts.</summary>
 public static class BinaryRuntime
 {
     private static readonly object Gate = new();
@@ -46,10 +45,16 @@ public static class BinaryRuntime
     private static string SettingsFile => Path.Combine(Environment.GetFolderPath(
         Environment.SpecialFolder.LocalApplicationData), "FEngViewer", "binary-runtime.json");
 
+    private static string BundledDirectory => Path.Combine(AppContext.BaseDirectory, "binary-runtime");
+
+    public static bool HasBundledRuntime => OperatingSystem.IsWindows() &&
+        RuntimeInformation.ProcessArchitecture == Architecture.X64 && Directory.Exists(BundledDirectory);
+
     public static string DirectoryPath
     {
         get
         {
+            if (HasBundledRuntime) return BundledDirectory;
             var path = Environment.GetEnvironmentVariable("FENGLIB_BINARY_DIRECTORY");
             if (!string.IsNullOrWhiteSpace(path)) return Path.GetFullPath(path);
             return File.Exists(SettingsFile) ? JsonSerializer.Deserialize<string>(File.ReadAllText(SettingsFile)) : null;
@@ -365,6 +370,7 @@ public static class BinaryRuntime
         public string Candidate { get; set; }
         public string RuntimeDirectory { get; set; }
         public List<WriteBackPlanItem> Items { get; set; }
+        public bool PreserveUntouchedBlocks { get; set; }
     }
 
     internal static void Rebuild(string source, string candidate, ContainerWritePlan plan)
@@ -377,7 +383,10 @@ public static class BinaryRuntime
         {
             var request = Path.Combine(workspace, "request.json");
             File.WriteAllText(request, JsonSerializer.Serialize(new RebuildRequest
-            { Source = source, Candidate = candidate, RuntimeDirectory = DirectoryPath, Items = plan.Items }));
+            {
+                Source = source, Candidate = candidate, RuntimeDirectory = DirectoryPath, Items = plan.Items,
+                PreserveUntouchedBlocks = plan.PreserveUntouchedBlocks
+            }));
             var host = Path.GetFullPath(WorkerHostPath);
             var start = new ProcessStartInfo(host.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? "dotnet" : host)
             { WorkingDirectory = workspace, CreateNoWindow = true, UseShellExecute = false };
@@ -416,7 +425,7 @@ public static class BinaryRuntime
         object Options(string path) => Activator.CreateInstance(asm.GetType("Nikki.Core.Options"), path, "", false, false);
         var db = Activator.CreateInstance(asm.GetType("Nikki.Support.MostWanted.Datamap"));
         Call(db.GetType(), db, "Load", Options(request.Source));
-        var texturesBefore = TextureFingerprint(db);
+        var texturesBefore = request.PreserveUntouchedBlocks ? null : TextureFingerprint(db);
         var manager = db.GetType().GetProperty("FNGroups").GetValue(db);
         var mode = Enum.Parse(asm.GetType("Nikki.Reflection.Enum.SerializeType"), "Override");
         foreach (var item in request.Items)
@@ -424,6 +433,28 @@ public static class BinaryRuntime
             using var reader = new BinaryReader(File.OpenRead(item.ReplacementPath));
             Call(manager.GetType(), manager, "Import", mode, reader);
         }
+        if (request.PreserveUntouchedBlocks)
+        {
+            var item = request.Items.Single();
+            // Nikki uppercases its collection keys and removes the .FNG suffix.
+            var key = item.PackageName[..^4].ToUpper();
+            byte[] ExportFng(object sourceManager)
+            {
+                using var exported = new MemoryStream();
+                using var writer = new BinaryWriter(exported);
+                Call(sourceManager.GetType(), sourceManager, "Export", key, writer, false);
+                return exported.ToArray();
+            }
+            var fng = ExportFng(manager);
+            WriteStandaloneCandidate(request, item, fng);
+            var reopened = Activator.CreateInstance(db.GetType());
+            Call(db.GetType(), reopened, "Load", Options(request.Candidate));
+            var reopenedManager = db.GetType().GetProperty("FNGroups").GetValue(reopened);
+            if (!ExportFng(reopenedManager).SequenceEqual(fng))
+                throw new InvalidDataException("Binary 重读时导出的 FNG 与导入结果不符。");
+            return;
+        }
+
         File.Copy(request.Source, request.Candidate, false);
         // Nikki's >64 MiB stream path uses the executable directory for temporary files.
         // Reject that unverified path rather than let it write outside this worker directory.
@@ -441,6 +472,52 @@ public static class BinaryRuntime
             !texturesBefore.TryGetValue(k, out var before) || !texturesAfter.TryGetValue(k, out var after) || before != after);
         if (changed != null)
             throw new InvalidDataException("重建后贴图像素或属性发生变化，拒绝发布：" + changed);
+    }
+
+    private static void WriteStandaloneCandidate(RebuildRequest request, WriteBackPlanItem item, byte[] fng)
+    {
+        // Save the imported collection only. A full Datamap save can re-encode unrelated car data.
+        // Preserve every other logical offset so raw blocks and their alignment stay intact.
+        var source = BinaryRebuildValidation.ReadLogicalBytes(request.Source, out var jdlz);
+        var append = true;
+        if (!item.IsAddition)
+        {
+            var offset = checked((int)item.BlockOffset);
+            var id = BitConverter.ToUInt32(source, offset);
+            var size = checked((int)BitConverter.ToUInt32(source, offset + 4) + 8);
+            if (id is not (FngContainer.FngChunkId or FngContainer.CompressedFngChunkId) || size > source.Length - offset)
+                throw new InvalidDataException("目标容器中的 FNG 块已变化。");
+            if (size == fng.Length)
+            {
+                fng.CopyTo(source, offset);
+                append = false;
+            }
+            else
+            {
+                // Turn the old slot into a valid padding block before appending a differently sized FNG.
+                Array.Clear(source, offset, 4);
+                Array.Clear(source, offset + 8, size - 8);
+            }
+        }
+        using var output = new MemoryStream();
+        using var writer = new BinaryWriter(output);
+        writer.Write(source);
+        if (append)
+        {
+            const int alignment = 16;
+            var padding = (alignment - source.Length % alignment) % alignment;
+            if (padding is > 0 and < 8) padding += alignment;
+            if (padding > 0)
+            {
+                writer.Write(0u);
+                writer.Write(padding - 8);
+                writer.Write(new byte[padding - 8]);
+            }
+            writer.Write(fng);
+        }
+        var bytes = output.ToArray();
+        using var candidate = File.Open(request.Candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        candidate.Write(jdlz ? CompressJdlz(bytes) : bytes);
     }
 
     private static Dictionary<string, string> TextureFingerprint(object db)

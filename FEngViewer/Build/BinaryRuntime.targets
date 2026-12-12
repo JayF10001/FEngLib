@@ -1,0 +1,37 @@
+<Project>
+  <PropertyGroup>
+    <BinaryRuntimeBuildCache>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'bundled-binary-runtime', '2.9.0'))</BinaryRuntimeBuildCache>
+    <BinaryRuntimeArchive>$(BinaryRuntimeBuildCache)2.9.0.zip</BinaryRuntimeArchive>
+    <BinaryRuntimeUrl>https://github.com/NFSCO/Binary/releases/download/v2.9.0/2.9.0.zip</BinaryRuntimeUrl>
+    <BinaryRuntimeHash>1C5BB742E04A91A55C77DEA4032BFF9D9A13E1CFA83F463040CB410580133905</BinaryRuntimeHash>
+    <BinaryRuntimeFiles>$(BinaryRuntimeBuildCache)Binary/</BinaryRuntimeFiles>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <BundledBinaryFile Include="$(BinaryRuntimeFiles)Nikki.dll;$(BinaryRuntimeFiles)CoreExtensions.dll;$(BinaryRuntimeFiles)LZCompressLib.dll;$(BinaryRuntimeFiles)ILWrapper.dll;$(BinaryRuntimeFiles)DevIL.dll;$(BinaryRuntimeFiles)ILU.dll" />
+    <Content Include="@(BundledBinaryFile)" Link="binary-runtime/%(Filename)%(Extension)" Visible="false"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+    <Content Include="$(MSBuildThisFileDirectory)BinaryRuntime.NOTICES.txt" Link="binary-runtime/NOTICES.txt" Visible="false"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+  <Target Name="DownloadBundledBinaryRuntime" Condition="!Exists('$(BinaryRuntimeArchive)')">
+    <MakeDir Directories="$(BinaryRuntimeBuildCache)" />
+    <Exec Command="curl.exe --fail --location --silent --show-error --retry 2 --max-time 60 --output &quot;$(BinaryRuntimeArchive).download&quot; &quot;$(BinaryRuntimeUrl)&quot;"
+          Condition="'$(OS)' == 'Windows_NT'" />
+    <DownloadFile SourceUrl="$(BinaryRuntimeUrl)" DestinationFolder="$(BinaryRuntimeBuildCache)"
+                  DestinationFileName="2.9.0.zip.download" Condition="'$(OS)' != 'Windows_NT'" />
+    <VerifyFileHash File="$(BinaryRuntimeArchive).download" Algorithm="SHA256" Hash="$(BinaryRuntimeHash)" />
+    <Move SourceFiles="$(BinaryRuntimeArchive).download" DestinationFiles="$(BinaryRuntimeArchive)" />
+  </Target>
+
+  <Target Name="PrepareBundledBinaryRuntime" BeforeTargets="AssignTargetPaths" DependsOnTargets="DownloadBundledBinaryRuntime"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          Outputs="@(BundledBinaryFile)" Inputs="$(BinaryRuntimeArchive)">
+    <VerifyFileHash File="$(BinaryRuntimeArchive)" Algorithm="SHA256" Hash="$(BinaryRuntimeHash)" />
+    <Unzip SourceFiles="$(BinaryRuntimeArchive)" DestinationFolder="$(BinaryRuntimeBuildCache)" />
+    <Touch Files="@(BundledBinaryFile)" />
+  </Target>
+</Project>

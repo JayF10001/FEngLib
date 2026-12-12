@@ -16,6 +16,7 @@ public sealed class WriteBackPlanItem
     public string ReplacementPath { get; set; }
     public string ReplacementSha256 { get; set; }
     public string CurrentBlockSha256 { get; set; }
+    public bool IsAddition { get; set; }
     public List<string> Blockers { get; } = new();
 
     public bool IsRunnable => Blockers.Count == 0;
@@ -54,6 +55,7 @@ public sealed class ContainerWritePlan
     public Dictionary<string, string> ExpectedFngs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<string> ExpectedOtherResources { get; set; } = new();
     public bool PreserveJdlz { get; set; }
+    public bool PreserveUntouchedBlocks { get; set; }
     public bool PublishNewCopy { get; internal set; }
 
     public bool IsExecutable => Blockers.Count == 0 && Items.Count > 0 && Items.All(i => i.IsRunnable);
@@ -142,22 +144,13 @@ public static class ContainerWritePlanner
                 plan.BlockCount = container.BlockCount;
                 if (container.SourceSha256 != session.WorkingCopySha256)
                     plan.Blockers.Add("工作副本与登记摘要不一致，不能在未知内容上重建。");
-                if (container.Entries.Any(e => !e.CanExtract) || container.Entries.GroupBy(e => e.Name,
-                        StringComparer.OrdinalIgnoreCase).Any(g => g.Count() != 1))
-                    plan.Blockers.Add("Binary 重建要求所有 FNG 都可解析且包名唯一；当前容器不符合条件。");
-                if (BinaryRuntime.DirectoryPath == null)
-                    plan.Blockers.Add("请先在容器窗口配置 Binary 2.9 运行库目录。");
-                if (container.SourceLength > (1 << 26)) plan.Blockers.Add("Binary 重建暂支持不超过 64 MiB 的容器。");
+                ValidateBinaryBaseline(plan, container);
                 plan.BackupPath = backup;
                 foreach (var binding in session.Bindings.Where(b => b.HasSavedChange))
                     plan.Items.Add(BuildItem(session, binding, null, container));
                 foreach (var group in plan.Items.GroupBy(i => i.PackageName, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
                     foreach (var item in group) item.Blockers.Add("同一包名存在多个替换项，拒绝重建。");
-                if (plan.Blockers.Count != 0) return plan;
-                plan.ExpectedFngs = container.Entries.ToDictionary(e => e.Name, e => e.Sha256, StringComparer.OrdinalIgnoreCase);
-                plan.ExpectedOtherResources = BinaryRebuildValidation.OtherResources(baseline, out var jdlz);
-                plan.PreserveJdlz = jdlz;
-                plan.Notes.Add("使用 Binary/Nikki 重建容器；保留整文件 JDLZ，逐一核对所有 FNG 和其他资源，校验贴图像素及属性。");
+                if (plan.Blockers.Count == 0) RecordBinaryBaseline(plan, container);
                 return plan;
             }
             index = ContainerBlockIndex.Scan(baseline);
@@ -207,6 +200,39 @@ public static class ContainerWritePlanner
         if (plan.Items.Count == 0)
             plan.Notes.Add("当前没有待写回的已保存修改。");
         return plan;
+    }
+
+    internal static void ValidateBinaryBaseline(ContainerWritePlan plan, FngContainer container)
+    {
+        if (container.Entries.Any(e => !e.CanExtract) || container.Entries.GroupBy(e => e.Name,
+                StringComparer.OrdinalIgnoreCase).Any(g => g.Count() != 1))
+            plan.Blockers.Add("Binary 重建要求所有 FNG 都可解析且包名唯一；当前容器不符合条件。");
+        if (BinaryRuntime.DirectoryPath == null)
+            plan.Blockers.Add("请先配置 Binary 2.9 运行库目录。");
+        if (container.SourceLength > (1 << 26)) plan.Blockers.Add("Binary 重建暂支持不超过 64 MiB 的容器。");
+    }
+
+    internal static void RecordBinaryBaseline(ContainerWritePlan plan, FngContainer container)
+    {
+        plan.ExpectedFngs = container.Entries.ToDictionary(e => e.Name, e => e.Sha256, StringComparer.OrdinalIgnoreCase);
+        if (plan.PreserveUntouchedBlocks)
+        {
+            var source = BinaryRebuildValidation.ReadLogicalBytes(container.SourcePath, out var wrapped);
+            using var stream = new MemoryStream(source, writable: false);
+            var index = ContainerBlockIndex.Scan(stream, container.SourcePath, container.SourceLength,
+                container.SourceSha256, hashBlocks: true);
+            var replaced = plan.Items.Where(item => !item.IsAddition).Select(item => item.BlockOffset).ToHashSet();
+            plan.ExpectedBlocks = index.Blocks.Where(block => !replaced.Contains(block.Offset)).Select(block => new WriteBackPlanBlock
+            {
+                Sequence = block.Sequence, Offset = block.Offset, ChunkId = block.ChunkId,
+                PayloadLength = block.PayloadLength, Sha256 = block.Sha256
+            }).ToList();
+            plan.PreserveJdlz = wrapped;
+            return;
+        }
+        plan.ExpectedOtherResources = BinaryRebuildValidation.OtherResources(container.SourcePath, out var jdlz);
+        plan.PreserveJdlz = jdlz;
+        plan.Notes.Add("使用 Binary/Nikki 重建容器；保留整文件 JDLZ，逐一核对所有 FNG 和其他资源，校验贴图像素及属性。");
     }
 
     private static WriteBackPlanItem BuildItem(ContainerSession session, ContainerFngBinding binding,

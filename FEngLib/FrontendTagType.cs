@@ -42,4 +42,6 @@ public enum FrontendTagType : ushort
     ResponseTarget = 0x7452, // Rt
     MessageTargetCount = 0x6354, // Tc
     MessageTargetList = 0x744D, // Mt
+    MessageDefinitionName = 0x4E4D, // MN
+    MessageDefinitionCategory = 0x434D, // MC (in MsgN)
 }

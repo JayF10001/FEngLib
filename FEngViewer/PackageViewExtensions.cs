@@ -226,12 +226,13 @@ namespace FEngViewer
 			_packageView._currentPackage.Objects.Insert(newIndex, item);
 		}
 
-		public (string Name, uint? NameHash, bool CreateChildren) ObjectInput(string defaultInput, bool isGroup)
+		public (string Name, uint? NameHash, bool CreateChildren) ObjectInput(string defaultInput, bool isGroup, string title = null)
 		{
-			var inputForm = new InputForm(CharacterCasing.Upper, isGroup);
+			using var inputForm = new InputForm(CharacterCasing.Upper, isGroup);
 			inputForm.Input = defaultInput;
 			inputForm.CreateChildren = isGroup;
-			if (inputForm.ShowDialog() != DialogResult.OK)
+			if (title != null) inputForm.Text = title;
+			if (inputForm.ShowDialog(_packageView) != DialogResult.OK)
 				return (null, null, false);
 
 			var input = string.Empty;

@@ -11,15 +11,14 @@ public enum WorkspaceBackdrop
 }
 
 /// <summary>
-/// Colours and labels for the canvas/work-area split. The game canvas itself stays black so the
-/// preview remains colour-accurate; only the surrounding work area follows the selected backdrop.
+/// Colours and labels for the work area surrounding the FNG canvas.
 /// </summary>
 internal static class CanvasBackdrop
 {
     /// <summary>Default work-area colour, deliberately quiet enough not to compete with the preview.</summary>
     public static readonly Color Workspace = Color.FromArgb(0x2E, 0x2E, 0x2E);
 
-    /// <summary>Light 1-DIP seam that separates the black canvas from the work area.</summary>
+    /// <summary>Light 1-DIP seam that separates the canvas from the work area.</summary>
     public static readonly Color Border = Color.FromArgb(0xC8, 0xC8, 0xC8);
 
     public static readonly Color CheckerAlternate = Color.FromArgb(0x3A, 0x3A, 0x3A);

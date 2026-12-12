@@ -58,10 +58,10 @@ internal sealed class AboutDialog : Form
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
         var assembly = typeof(AboutDialog).Assembly;
-        var version = assembly.GetName().Version;
-        var versionText = version == null
+        var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        var versionText = string.IsNullOrWhiteSpace(version)
             ? EditorStrings.T("开发版", "Development build")
-            : $"{version.Major}.{version.Minor}.{version.Build}";
+            : version.Split('+', 2)[0];
         var buildText = BuildDate(assembly);
         var icon = ownerIcon ?? Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 

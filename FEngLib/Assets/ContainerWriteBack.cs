@@ -14,6 +14,7 @@ public sealed class WriteBackItemResult
     public long StoredLength { get; set; }
     public string ReplacementPath { get; set; }
     public string ReplacementSha256 { get; set; }
+    public bool IsAddition { get; set; }
 }
 
 public sealed class ContainerWriteBackReport
@@ -231,7 +232,8 @@ public static class ContainerWriteBackExecutor
             BlockOffset = i.BlockOffset,
             StoredLength = i.StoredLength,
             ReplacementPath = i.ReplacementPath,
-            ReplacementSha256 = i.ReplacementSha256
+            ReplacementSha256 = i.ReplacementSha256,
+            IsAddition = i.IsAddition
         }).ToList();
 
         try

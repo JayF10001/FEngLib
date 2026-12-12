@@ -495,6 +495,8 @@ public partial class PackageView
             PreviewAspect = PreviewLayout.ModeName(viewOutput.PreviewAspect),
             LeftMode = _leftMode == WorkspaceLeftMode.Files ? "files" : "tree"
             ,SimpleTree = _simpleTree, DarkTheme = EditorTheme.Dark,
+            WheelAdjustsInspectorValues = _inspector.WheelAdjustsValues,
+            StandaloneContainerFolder = _standaloneContainerFolder,
             Language = EditorStrings.LanguageCode(EditorStrings.Language),
             RecentProjects = _recentEntries.Where(entry => entry.Kind == RecentEntryKind.Project)
                 .Select(entry => entry.Path).Take(10).ToArray(),
@@ -525,8 +527,13 @@ public partial class PackageView
     /// <summary>Selects the property target and shows/hides the empty-state overlay.</summary>
     private void SetPropertyTarget(object target)
     {
+        if (viewOutput.SelectedObjects.Count > 1 && _boundDocument != null)
+        {
+            RefreshBatchInspector();
+            if (_propertyEmptyLabel != null) _propertyEmptyLabel.Visible = false;
+            return;
+        }
         var localized=target==null?null:new LocalizedProperties(target,EditAdvanced);
-        objectPropertyGrid.SelectedObject = localized;
         if (_inspector != null) _inspector.CanViewTextureSource = IsContainerEditDocument();
         _inspector?.ShowTarget(localized, target==null?null:FindTreeOwner(treeView1.SelectedNode), _currentPackage,
             (_boundDocument ?? ActiveDocument)?.TextureDirectory, treeView1.SelectedNode?.Tag is not FEngRender.Data.RenderTreeNode);

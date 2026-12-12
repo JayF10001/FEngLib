@@ -31,53 +31,66 @@ public partial class PackageView
 
     private void InitializeEditorWorkbench()
     {
-        _simpleTree=ViewerSettings.Load().SimpleTree;
+        var settings = ViewerSettings.Load();
+        _simpleTree = settings.SimpleTree;
+        _inspector.WheelAdjustsValues = settings.WheelAdjustsInspectorValues;
         FileMenuItem.Text=EditorStrings.T("文件(&F)","&File");
         treeView1.HideSelection=false;
         treeView1.DrawMode=TreeViewDrawMode.OwnerDrawText;
         treeView1.DrawNode+=(_,e)=>
         {
-            if(e.Node!=treeView1.SelectedNode) {e.DrawDefault=true;return;}
+            var selected = viewOutput.SelectedObjects.Count > 1
+                ? e.Node.Tag is RenderTreeNode node && viewOutput.SelectedObjects.Contains(node)
+                : e.Node == treeView1.SelectedNode;
+            if(!selected) {e.DrawDefault=true;return;}
             using var background=new SolidBrush(EditorTheme.Accent);
             e.Graphics.FillRectangle(background,e.Bounds);
             TextRenderer.DrawText(e.Graphics,e.Node.Text,e.Node.NodeFont??treeView1.Font,e.Bounds,Color.White,
                 TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter);
         };
-        EditorTheme.Dark=ViewerSettings.Load().DarkTheme;
+        treeView1.NodeMouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && (ModifierKeys & Keys.Shift) == 0 &&
+                viewOutput.SelectedObjects.Count > 1 && e.Node == treeView1.SelectedNode &&
+                e.Node.Tag is RenderTreeNode node) SelectCanvasObject(node);
+        };
+        EditorTheme.Dark = settings.DarkTheme;
         _inspector.EditRequested+=PerformPropertyEdit;
+        _inspector.BatchVisibilityRequested += SetBatchVisibility;
+        _inspector.BatchTransformRequested += SetBatchTransform;
         _inspector.PlayRequested+=(obj,id)=>
         {if(viewOutput.IsPreviewOf(obj,id)&&!viewOutput.PreviewPlaying)viewOutput.ResumePreview();else viewOutput.StartPreview(obj,id);};
         _inspector.PauseRequested+=()=>viewOutput.PausePreview();
         _inspector.ResetRequested+=()=>{viewOutput.ResetPreview();_inspector.RefreshGeometry();};
+        _inspector.AnimationEditorRequested += OpenAnimationEditor;
+        _inspector.AnimationDeleteRequested += DeleteAnimationScript;
+        _inspector.AnimationCopyRequested += CopyAnimationScript;
+        _inspector.AnimationRenameRequested += RenameAnimationScript;
+        scriptContextMenu.Opening += (_, _) =>
+            renameScriptMenuItem.Enabled = !viewOutput.ReadOnly &&
+                treeView1.SelectedNode?.Tag is FEngLib.Scripts.Script script && script.Id != TwoPointAnimation.InitId;
+        scriptContextMenu.Items.Insert(1, new ToolStripMenuItem(EditorStrings.T("编辑动画脚本…", "Edit animation script…"),
+            null, (_, _) =>
+            {
+                if (treeView1.SelectedNode is { Tag: FEngLib.Scripts.Script script, Parent.Tag: RenderTreeNode owner })
+                    OpenAnimationEditor(owner.GetObject(), script);
+            }));
         _inspector.TextureSourceRequested+=(obj,request)=>ShowTextureSource(obj,request);
         _inspector.TextureReplaceRequested+=(obj,request)=>ShowTextureReplace(obj,request);
-        viewOutput.ObjectPicked+=node=>
-        {
-            if (_boundDocument == null) return;
-            if(node==null) {ClearObjectSelection();return;}
-            viewOutput.SelectedNode=node;
-            var found=treeView1.Nodes.Find(PackageViewExtensions.GetObjectTreeKey(node.GetObject()),true).FirstOrDefault();
-            if(found!=null)
-            {
-                var wasVisible=found.IsVisible;
-                treeView1.SelectedNode=found;
-                found.EnsureVisible();
-                if(!wasVisible)
-                {
-                    var top=found;
-                    for(var i=0;i<Math.Max(1,treeView1.VisibleCount/2) && top.PrevVisibleNode!=null;i++)
-                        top=top.PrevVisibleNode;
-                    treeView1.TopNode=top;
-                }
-                treeView1.Invalidate();
-            }
-        };
+        viewOutput.ObjectSelectionChanged += CanvasSelectionChanged;
+        viewOutput.CanvasContextRequested += ShowCanvasContextMenu;
         viewOutput.TransformFinished+=(obj,commit)=>
         {
             var document=_boundDocument??ActiveDocument;
             if(document?.History==null)return;
             if(!commit) document.History.CancelPending();
-            else if(document.History.Commit(EditorStrings.T("画布变换","Canvas transform")))
+            else if(document.History.Commit(obj != null ? EditorStrings.T("画布变换","Canvas transform") :
+                viewOutput.Tool switch
+                {
+                    CanvasTool.Scale => EditorStrings.T("批量缩放", "Scale selected objects"),
+                    CanvasTool.Rotate => EditorStrings.T("批量旋转", "Rotate selected objects"),
+                    _ => EditorStrings.T("批量平移", "Move selected objects")
+                }))
             {
                 _workspace.MarkDirty(document);
                 RefreshAfterInPlaceEdit(document);
@@ -151,6 +164,21 @@ public partial class PackageView
         treeMode.CheckedChanged+=(_,_)=>SwitchTree(treeMode.Checked);view.DropDownItems.Add(treeMode);
         var dark=new ToolStripMenuItem(EditorStrings.T("深色主题","Dark theme")){CheckOnClick=true,Checked=EditorTheme.Dark};
         dark.CheckedChanged+=(_,_)=>{EditorTheme.Dark=dark.Checked;ApplyEditorTheme();SaveLayoutState();};view.DropDownItems.Add(dark);
+        var wheelAdjustsValues = new ToolStripMenuItem(EditorStrings.T("滚轮调数值", "Adjust values with mouse wheel"))
+        {
+            CheckOnClick = true,
+            Checked = _inspector.WheelAdjustsValues,
+            ToolTipText = EditorStrings.T("鼠标停在已有焦点的属性数值框上时调值",
+                "Adjust an inspector field when the pointer is over it and it has focus")
+        };
+        wheelAdjustsValues.CheckedChanged += (_, _) =>
+        {
+            _inspector.WheelAdjustsValues = wheelAdjustsValues.Checked;
+            var preferences = ViewerSettings.Load();
+            preferences.WheelAdjustsInspectorValues = wheelAdjustsValues.Checked;
+            ViewerSettings.Save(preferences);
+        };
+        view.DropDownItems.Add(wheelAdjustsValues);
         view.DropDownItems.Add(CreateMenuItem(EditorStrings.T("适应窗口","Fit to window"),Keys.Control|Keys.D0,(_,_)=>viewOutput.FitToWindow()));
         view.DropDownItems.Add(CreateMenuItem("100%",Keys.Control|Keys.D1,(_,_)=>viewOutput.SetZoom(1)));
         view.DropDownItems.Add(new ToolStripSeparator());
@@ -160,15 +188,21 @@ public partial class PackageView
         var help=new ToolStripMenuItem(EditorStrings.T("帮助(&H)","&Help"));
         help.DropDownItems.Add(EditorStrings.T("操作说明","Controls"),null,(_,_)=>MessageBox.Show(this,
             EditorStrings.T(
-            "滚轮：鼠标中心缩放；中键：平移；Alt+点击：轮换重叠对象\n"+
-            "V/W/R/E/H：选择/移动/缩放/旋转/平移；方向键：移动 1，Shift：10\n"+
+            "画布滚轮：鼠标中心缩放；中键：平移视图；Alt+点击：轮换重叠对象\n"+
+            "V/W/R/E/H：选择/移动/缩放/旋转/平移视图；画布方向键：移动 1，Shift：10\n"+
+            "B：框选，松手高亮框内对象。右键看名单，Esc 清除选区\n"+
+            "Shift+点击：对象树连选，画布加选或移除。多选时，拖圆点或箭头移动，拖角点等比缩放，拖圆环旋转。\n"+
+            "鼠标停在对象树时，上下键切换节点。可在「视图」开启滚轮调数值。\n"+
             "Ctrl+C/X/V：复制/剪切/粘贴；Backspace：删除；对象树可直接拖到目标组\n"+
             "角点等比缩放，边点单轴缩放；Shift+旋转：15°吸附\n"+
             "Esc：取消拖动或输入；Ctrl+Z/Y：撤销/重做\n"+
             "布局变换同步作用于全部已有脚本。开始编辑会回到 INIT 第 0 帧。\n"+
             "高级页可编辑原始字段。文件保存与容器写回不属于撤销范围。",
-            "Wheel: zoom around the pointer; middle button: pan; Alt+click: cycle overlapping objects\n"+
-            "V/W/R/E/H: select/move/scale/rotate/pan; arrow keys: move by 1, Shift: by 10\n"+
+            "Canvas wheel: zoom around the pointer; middle button: pan; Alt+click: cycle overlapping objects\n"+
+            "V/W/R/E/H: select/move/scale/rotate/pan view; canvas arrow keys: move by 1, Shift: by 10\n"+
+            "B: box select. Release to highlight objects. Right-click for the list or Esc to clear.\n"+
+            "Shift+click: select a tree range, or add/remove a canvas object. With multiple objects, drag an arrow to move, a corner to scale, or the ring to rotate.\n"+
+            "Hover over the object tree and press Up or Down to select a node. Turn on wheel editing in View.\n"+
             "Ctrl+C/X/V: copy/cut/paste; Backspace: delete; drag object-tree nodes onto a target group\n"+
             "Corner handles scale proportionally, edge handles scale one axis; Shift+rotate: snap to 15°\n"+
             "Esc: cancel dragging or input; Ctrl+Z/Y: undo/redo\n"+
@@ -204,12 +238,16 @@ public partial class PackageView
         _canvasTools.Items.AddRange(_packagePreviewTools.ToArray());
         foreach(var pair in new[]{
             (EditorStrings.T("选择","Select"),CanvasTool.Select),
+            (EditorStrings.T("框选","Box select"),CanvasTool.BoxSelect),
             (EditorStrings.T("移动","Move"),CanvasTool.Move),
             (EditorStrings.T("缩放","Scale"),CanvasTool.Scale),
             (EditorStrings.T("旋转","Rotate"),CanvasTool.Rotate),
-            (EditorStrings.T("平移","Pan"),CanvasTool.Pan)})
+            (EditorStrings.T("平移视图","Pan view"),CanvasTool.Pan)})
         {
             var tool=pair.Item2;var b=new ToolStripButton(pair.Item1){Tag=tool,Checked=tool==viewOutput.Tool};
+            if (tool == CanvasTool.BoxSelect)
+                b.ToolTipText = EditorStrings.T("框选 (B)，松开左键后高亮对象，右键查看名单",
+                    "Box select (B). Release to highlight objects, then right-click for the list.");
             b.Click+=(_,_)=>SetCanvasTool(tool);_toolButtons.Add(b);_canvasTools.Items.Add(b);
         }
         _editorToolSeparator=new ToolStripSeparator();
@@ -227,7 +265,7 @@ public partial class PackageView
         _backdropChoice=new ToolStripComboBox{Name="canvasBackdropCombo",AccessibleName=EditorStrings.T("背景","Backdrop"),
             AutoSize=false,Width=Math.Max(78,LogicalToDeviceUnits(92)),
             DropDownStyle=ComboBoxStyle.DropDownList,
-            ToolTipText=EditorStrings.T("工作区背景；实际 FNG 画布固定为黑色","Work-area backdrop; the actual FNG canvas stays black")};
+            ToolTipText=EditorStrings.T("画布外围的工作区背景","Work-area backdrop around the canvas")};
         foreach(var backdrop in new[]{WorkspaceBackdrop.DeepGray,WorkspaceBackdrop.Black,WorkspaceBackdrop.Checkerboard})
             _backdropChoice.Items.Add(CanvasBackdrop.DisplayName(backdrop));
         _backdropChoice.SelectedIndex=0;
@@ -279,6 +317,73 @@ public partial class PackageView
     }
     private void SetCanvasTool(CanvasTool tool)
     {viewOutput.CancelInteraction();viewOutput.ResetPreview();viewOutput.Tool=tool;foreach(var b in _toolButtons)b.Checked=Equals(b.Tag,tool);}
+
+    private void SelectCanvasObject(RenderTreeNode node)
+    {
+        if (_boundDocument == null) return;
+        if (node == null)
+        {
+            ClearObjectSelection();
+            return;
+        }
+
+        var wasBatch = _boundDocument.BatchSelectionGuids.Length > 1;
+        viewOutput.SelectedNode = node;
+        var found = treeView1.Nodes.Find(PackageViewExtensions.GetObjectTreeKey(node.GetObject()), true).FirstOrDefault();
+        if (found == null) return;
+        var wasVisible = found.IsVisible;
+        if (treeView1.SelectedNode != found) treeView1.SelectedNode = found;
+        else if (wasBatch) treeView1_AfterSelect(treeView1, new TreeViewEventArgs(found));
+        else _treeSelectionAnchor = node.GetObject().Guid;
+        found.EnsureVisible();
+        if (!wasVisible)
+        {
+            var top = found;
+            for (var i = 0; i < Math.Max(1, treeView1.VisibleCount / 2) && top.PrevVisibleNode != null; i++)
+                top = top.PrevVisibleNode;
+            treeView1.TopNode = top;
+        }
+        treeView1.Invalidate();
+    }
+
+    private ContextMenuStrip CreateBoxSelectionMenu(IReadOnlyList<RenderTreeNode> matches)
+    {
+        var document = _boundDocument;
+        var menu = new WheelContextMenuStrip(components) { ShowImageMargin = false };
+        var names = matches.Select(node =>
+            (Node: node, Text: PackageViewExtensions.GetObjectText(node.GetObject()))).ToArray();
+        var duplicates = names.GroupBy(entry => entry.Text, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var heading = string.Format(EditorStrings.T("已选对象（{0}）", "Selected objects ({0})"), names.Length);
+        menu.Items.Add(new ToolStripMenuItem(heading) { Enabled = false });
+        if (names.Length > 0) menu.Items.Add(new ToolStripSeparator());
+        var entries = new List<(ToolStripMenuItem Item, string Text)>();
+        foreach (var (node, name) in names)
+        {
+            var text = duplicates.Contains(name) ? $"{name}  ·  {node.GetObject().Guid:X8}" : name;
+            var item = new ToolStripMenuItem();
+            item.MouseEnter += (_, _) => viewOutput.HighlightBoxSelection(node);
+            item.MouseLeave += (_, _) => viewOutput.HighlightBoxSelection(null);
+            item.Click += (_, _) =>
+            {
+                if (!ReferenceEquals(document, _boundDocument)) return;
+                if (_leftMode != WorkspaceLeftMode.ObjectTree) SetLeftMode(WorkspaceLeftMode.ObjectTree);
+                SelectCanvasObject(node);
+            };
+            entries.Add((item, text));
+            menu.Items.Add(item);
+        }
+        EditorTheme.Apply(menu);
+        foreach (var (item, name) in entries) item.Text = name.Replace("&", "&&");
+        menu.Closed += (_, _) =>
+        {
+            viewOutput.HighlightBoxSelection(null);
+            // WinForms still uses the menu handle after raising Closed.
+            if (IsHandleCreated && !Disposing) BeginInvoke((Action)menu.Dispose);
+        };
+        return menu;
+    }
+
     private void CreateObject()
     {
         if(_currentPackage==null)return;
@@ -305,7 +410,8 @@ public partial class PackageView
         catch(Exception ex)
         {
             history.CancelPending();viewOutput.PrepareLayout();
-            MessageBox.Show(this,ex.Message,EditorStrings.T("无法完成编辑","Unable to apply the edit"),MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            MessageBox.Show(this,EditorStrings.Translate(ex.Message),EditorStrings.T("无法完成编辑","Unable to apply the edit"),
+                MessageBoxButtons.OK,MessageBoxIcon.Warning);
         }
     }
 
@@ -323,14 +429,14 @@ public partial class PackageView
         {
             viewOutput.ResetPreview();
             mutation();
-            history.Commit(label);
-            _workspace.MarkDirty(document);
+            if (history.Commit(label)) _workspace.MarkDirty(document);
             RefreshAfterInPlaceEdit(document, label.Contains("资源",StringComparison.Ordinal) ||
                 label.Contains("resource",StringComparison.OrdinalIgnoreCase));
         }
         catch(Exception ex)
         {
             history.CancelPending();viewOutput.PrepareLayout();
+            RefreshBatchInspector();
             MessageBox.Show(this,ex.Message,EditorStrings.T("无法完成编辑","Unable to apply the edit"),MessageBoxButtons.OK,MessageBoxIcon.Warning);
         }
     }
@@ -342,17 +448,21 @@ public partial class PackageView
         RefreshSelectedTreeNodeText();
         Render();
         SetFormDetails();
-        if(refreshInspector)_inspector?.RefreshAll();
+        if (viewOutput.SelectedObjects.Count > 1) RefreshBatchInspector();
+        else if(refreshInspector)_inspector?.RefreshAll();
     }
 
     private void RefreshSelectedTreeNodeText()
     {
-        if(treeView1.SelectedNode?.Tag is not RenderTreeNode node)return;
-        var obj=node.GetObject();
-        var text=PackageViewExtensions.GetObjectText(obj)
-            +(obj.Flags.HasFlag(ObjectFlags.Invisible)?EditorStrings.T("（隐藏）"," (hidden)"):"");
-        if(treeView1.SelectedNode.Text==text)return;
-        treeView1.SelectedNode.Text=text;
+        foreach (var node in viewOutput.SelectedObjects)
+        {
+            var obj = node.GetObject();
+            var treeNode = FindObjectTreeNode(obj.Guid);
+            if (treeNode == null) continue;
+            var text = PackageViewExtensions.GetObjectText(obj) +
+                (obj.Flags.HasFlag(ObjectFlags.Invisible) ? EditorStrings.T("（隐藏）", " (hidden)") : "");
+            if (treeNode.Text != text) treeNode.Text = text;
+        }
         treeView1.Invalidate();
     }
     private void HistoryStep(bool redo)
@@ -379,8 +489,15 @@ public partial class PackageView
     private void SwitchTree(bool simple)
     {
         if(_restoringTree || _simpleTree==simple)return;
+        var batch = _boundDocument?.BatchSelectionGuids;
+        var lead = treeView1.SelectedNode?.Name;
         RememberTreeView();_simpleTree=simple;
-        if(_currentPackage!=null){PopulateTreeView(_currentPackage,_currentRenderTree);RestoreTreeView();}
+        if(_currentPackage!=null)
+        {
+            PopulateTreeView(_currentPackage,_currentRenderTree);
+            RestoreTreeView();
+            RestoreBatchSelection(batch, lead);
+        }
         SaveLayoutState();
     }
     private void RememberTreeView()
@@ -439,6 +556,8 @@ public partial class PackageView
     {
         var focused=FindFocused(this);
         var typing=focused is TextBoxBase or NumericUpDown or ComboBox || focused?.Parent is NumericUpDown;
+        var batchField = viewOutput.SelectedObjects.Count > 1 &&
+            (focused as InspectorNumericUpDown ?? focused?.Parent as InspectorNumericUpDown) is { HasPendingEdit: false };
         if (keyData == (Keys.Control | Keys.Tab) || keyData == (Keys.Control | Keys.Shift | Keys.Tab))
         {
             var pages = _workspace.DocumentCount + 1;
@@ -448,12 +567,26 @@ public partial class PackageView
             else _workspace.Activate(_workspace.Documents[next - 1]);
             return true;
         }
-        if(!typing && keyData==(Keys.Control|Keys.Z)){HistoryStep(false);return true;}
-        if(!typing && (keyData==(Keys.Control|Keys.Y) || keyData==(Keys.Control|Keys.Shift|Keys.Z))){HistoryStep(true);return true;}
-        if(!typing && keyData==Keys.Escape){viewOutput.CancelInteraction();return true;}
+        if((!typing || batchField) && keyData==(Keys.Control|Keys.Z)){HistoryStep(false);return true;}
+        if((!typing || batchField) && (keyData==(Keys.Control|Keys.Y) || keyData==(Keys.Control|Keys.Shift|Keys.Z))){HistoryStep(true);return true;}
+        if (focused is ListBox { Name: "inspectorAnimationScript" } &&
+            keyData is Keys.Up or Keys.Down or Keys.Back or Keys.Delete or
+                (Keys.Control | Keys.X) or (Keys.Control | Keys.C) or (Keys.Control | Keys.V))
+            return false;
+        if(!typing && keyData==Keys.Escape){viewOutput.CancelEditorInput();return true;}
+        if (_currentPackage != null && treeView1.ContainsFocus &&
+            (keyData == (Keys.Shift | Keys.Up) || keyData == (Keys.Shift | Keys.Down)))
+        {
+            ExtendTreeSelection(keyData & Keys.KeyCode);
+            return true;
+        }
+        if (keyData is Keys.Up or Keys.Down && _currentPackage != null &&
+            (!typing || (focused == TxtSearch && TxtSearch.TextLength == 0)) &&
+            TryNavigateHoveredObjectTree(keyData, Cursor.Position))
+            return true;
         if(!typing && _currentPackage!=null)
         {
-            if(keyData==(Keys.Control|Keys.V) && _packageViewExtensions.ObjectSelected!=null)
+            if(keyData==(Keys.Control|Keys.V) && _packageViewExtensions.ObjectSelected!=null && viewOutput.SelectedObjects.Count < 2)
             {
                 pasteToolStripMenuItem_Click(this,EventArgs.Empty);return true;
             }
@@ -463,31 +596,48 @@ public partial class PackageView
                 if(keyData==(Keys.Control|Keys.X)){cutToolStripMenuItem_Click(this,EventArgs.Empty);return true;}
                 if(keyData==Keys.Back){deleteToolStripMenuItem_Click(this,EventArgs.Empty);return true;}
             }
-            if(keyData is Keys.V or Keys.W or Keys.R or Keys.E or Keys.H)
-            {SetCanvasTool(keyData==Keys.V?CanvasTool.Select:keyData==Keys.W?CanvasTool.Move:keyData==Keys.R?CanvasTool.Scale:keyData==Keys.E?CanvasTool.Rotate:CanvasTool.Pan);return true;}
+            if (keyData is Keys.V or Keys.B or Keys.W or Keys.R or Keys.E or Keys.H)
+            {
+                SetCanvasTool(keyData switch
+                {
+                    Keys.V => CanvasTool.Select,
+                    Keys.B => CanvasTool.BoxSelect,
+                    Keys.W => CanvasTool.Move,
+                    Keys.R => CanvasTool.Scale,
+                    Keys.E => CanvasTool.Rotate,
+                    _ => CanvasTool.Pan
+                });
+                return true;
+            }
             var code=keyData&Keys.KeyCode;
             if(viewOutput.ContainsFocus && code is Keys.Left or Keys.Right or Keys.Up or Keys.Down)
             {
-                var node=viewOutput.SelectedNode;
-                if(node!=null && node.PoseError==null && !node.GetObject().Flags.HasFlag(ObjectFlags.ObjectLocked))
-                {
-                    var step=(keyData&Keys.Shift)!=0?10:1;
-                    var delta=new Vector3(code==Keys.Left?-step:code==Keys.Right?step:0,code==Keys.Up?-step:code==Keys.Down?step:0,0);
-                    PerformEdit(EditorStrings.T("微调位置","Nudge position"),()=>
-                    {
-                        if(!RenderGeometry.TryParentPlaneInverse(node,out var inverse))throw new InvalidOperationException(EditorStrings.T("父变换不可逆。","The parent transform is not invertible."));
-                        var local=Vector3.TransformNormal(delta,inverse);local.Z=0;
-                        ObjectPropertyEditing.SetPosition(node.GetObject(),node.GetObject().Data.Position+local);
-                    });
-                }return true;
+                var step=(keyData&Keys.Shift)!=0?10:1;
+                NudgeObjectSelection(new Vector3(code==Keys.Left?-step:code==Keys.Right?step:0,
+                    code==Keys.Up?-step:code==Keys.Down?step:0,0));
+                return true;
             }
-            if(viewOutput.ContainsFocus && keyData==Keys.Back){deleteToolStripMenuItem_Click(this,EventArgs.Empty);return true;}
         }
         // Menu shortcuts for copy/cut/delete must not steal native text editing.
         if(typing && keyData is (Keys.Control|Keys.C) or (Keys.Control|Keys.V) or (Keys.Control|Keys.X) or Keys.Delete or Keys.Back)
             return false;
         return base.ProcessCmdKey(ref msg,keyData);
     }
+
+    private bool TryNavigateHoveredObjectTree(Keys keyData, Point screenPosition)
+    {
+        if (!treeView1.Visible || !treeView1.Enabled ||
+            treeView1.ContainsFocus || Control.MouseButtons != MouseButtons.None ||
+            !treeView1.ClientRectangle.Contains(treeView1.PointToClient(screenPosition)))
+            return false;
+
+        var selected = treeView1.SelectedNode;
+        var next = selected == null ? treeView1.TopNode :
+            keyData == Keys.Up ? selected.PrevVisibleNode : selected.NextVisibleNode;
+        if (next != null) treeView1.SelectedNode = next;
+        return true;
+    }
+
     private static Control FindFocused(Control root)
     {foreach(Control c in root.Controls){if(c.Focused)return c;if(c.ContainsFocus)return FindFocused(c);}return null;}
     private void MarkCutObject(IObject<ObjectData> obj)
@@ -517,6 +667,7 @@ public partial class PackageView
 
     private RenderTreeNode SelectedObjectNode()
     {
+        if (viewOutput.SelectedObjects.Count > 1) return null;
         var treeNode=treeView1.SelectedNode?.Tag as RenderTreeNode;
         return viewOutput.ContainsFocus
             ? (viewOutput.SelectedNode ?? treeNode)
@@ -579,7 +730,7 @@ public partial class PackageView
 
     private void TreeItemDrag(object sender, ItemDragEventArgs e)
     {
-        if (e.Item is TreeNode node && node.Tag is RenderTreeNode)
+        if (viewOutput.SelectedObjects.Count < 2 && e.Item is TreeNode node && node.Tag is RenderTreeNode)
             treeView1.DoDragDrop(node, DragDropEffects.Move);
     }
 

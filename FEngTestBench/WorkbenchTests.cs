@@ -102,6 +102,8 @@ internal static class WorkbenchTests
             var other=new PackageEditHistory(new Package{Name="Other",Filename="o"});Check(!other.CanUndo && !other.IsDirty,"Document histories share state.");
             File.WriteAllBytes(Path.Combine(directory,"six-object-types.feng"),bytes);
             checks+=AnimationPreviewTests.Run();
+            checks+=AnimationEditingTests.Run(directory);
+            checks+=AnimationTriggerTests.Run(directory);
             Console.WriteLine($"Workbench tests passed: {checks}");return 0;
         }
         catch(Exception error){Console.Error.WriteLine(error);return 1;}

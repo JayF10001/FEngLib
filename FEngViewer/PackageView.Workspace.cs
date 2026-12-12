@@ -86,6 +86,7 @@ public partial class PackageView
     private ToolStripMenuItem _containerIndexMenu;
     private ToolStripMenuItem _closeContainerMenu;
     private ToolStripMenuItem _projectWriteBackMenu;
+    private ToolStripMenuItem _standaloneWriteBackMenu;
     private ToolStripMenuItem _restoreBackupMenu;
     private readonly StandaloneFileBackupService _standaloneBackups = new();
     private readonly HashSet<string> _legacyFiles = new(StringComparer.OrdinalIgnoreCase);
@@ -411,6 +412,9 @@ public partial class PackageView
         items.Add(_exportFngMenu);
         _projectWriteBackMenu = CreateMenuItem(EditorStrings.T("导出容器…","Export container…"), Keys.None, (_, _) => GenerateContainerCopy());
         items.Add(_projectWriteBackMenu);
+        _standaloneWriteBackMenu = CreateMenuItem(EditorStrings.T("写回容器…", "Write back to container…"),
+            Keys.None, async (_, _) => await WriteBackActiveStandaloneFng());
+        items.Add(_standaloneWriteBackMenu);
         _exportGroupSeparator = new ToolStripSeparator();
         items.Add(_exportGroupSeparator);
         items.Add(CreateMenuItem(EditorStrings.T("重新加载","Reload"), Keys.Control | Keys.Shift | Keys.R, (_, _) => ReloadActiveDocument()));
@@ -427,8 +431,11 @@ public partial class PackageView
         _containerIndexMenu = CreateMenuItem(EditorStrings.T("查看容器块索引…","View container block index…"), Keys.None, (_, _) => ShowContainerBlockIndex());
         _cleanupMenu = CreateMenuItem(EditorStrings.T("清理名称并另存为…","Cleanup names and save as…"), Keys.None, CleanupAndSaveToolStripMenuItem_Click);
         _toolsMenu = new ToolStripMenuItem(EditorStrings.T("工具(&T)","&Tools"));
-        _toolsMenu.DropDownItems.Add(CreateMenuItem(EditorStrings.T("配置 Binary 运行库…","Configure Binary runtime…"), Keys.None, (_, _) => ConfigureBinaryRuntime()));
-        _toolsMenu.DropDownItems.Add(new ToolStripSeparator());
+        if (!BinaryRuntime.HasBundledRuntime)
+        {
+            _toolsMenu.DropDownItems.Add(CreateMenuItem(EditorStrings.T("配置 Binary 运行库…","Configure Binary runtime…"), Keys.None, (_, _) => ConfigureBinaryRuntime()));
+            _toolsMenu.DropDownItems.Add(new ToolStripSeparator());
+        }
         _toolsMenu.DropDownItems.Add(_cleanupMenu);
         _toolsMenu.DropDownItems.Add(CreateMenuItem(EditorStrings.T("旧版容器 FNG 提取…","Legacy container FNG extraction…"), Keys.None, OpenLegacyContainerMenuItem_Click));
         _legacyWriteBackMenu = CreateMenuItem(EditorStrings.T("写回容器副本…","Write back container copy…"), Keys.None, (_, _) => WriteBackCurrentContainer());
@@ -530,7 +537,10 @@ public partial class PackageView
         _restoreBackupMenu.Enabled = active != null && active.Project == null &&
                                      _standaloneBackups.TryReadBackupInfo(active.FilePath) != null;
         _containerIndexMenu.Visible = _closeContainerMenu.Visible = _projectWriteBackMenu.Visible = _containerProject != null;
-        _exportGroupSeparator.Visible = _exportFngMenu.Visible || _projectWriteBackMenu.Visible;
+        var canWriteStandalone = _containerProject == null && active is { Project: null, Package: not null };
+        _standaloneWriteBackMenu.Visible = canWriteStandalone;
+        _standaloneWriteBackMenu.Enabled = canWriteStandalone && !_writingStandaloneFng;
+        _exportGroupSeparator.Visible = _exportFngMenu.Visible || _projectWriteBackMenu.Visible || canWriteStandalone;
         _legacyWriteBackMenu.Visible = active != null && active.Project == null && _legacyFiles.Contains(active.SourcePath);
         SetFormDetails();
     }
@@ -599,11 +609,13 @@ public partial class PackageView
         _packageViewExtensions.SearchText = document.SearchText;
         _packageViewExtensions.SearchIndex = document.SearchIndex;
         SetLeftMode(WorkspaceLeftMode.ObjectTree);
-        SetPropertyTarget(null);
         viewOutput.SelectedNode = null;
+        SetPropertyTarget(null);
         PopulateTreeView(document.Package, tree);
-        RestoreTreeSelection(document.SelectedTreeKey);
+        var batch = document.BatchSelectionGuids;
+        if (batch.Length < 2) RestoreTreeSelection(document.SelectedTreeKey);
         RestoreTreeView();
+        RestoreBatchSelection(batch, document.SelectedTreeKey);
         Render();
         RestoreEditorPreview(document);
         viewOutput.SetView(document.CanvasZoom <= 0 ? 1 : document.CanvasZoom, document.CanvasPan, document.CanvasFit);
@@ -711,6 +723,7 @@ public partial class PackageView
     {
         _recentEntries.Clear();
         var state = ViewerSettings.Load();
+        _standaloneContainerFolder = state.StandaloneContainerFolder;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void Add(RecentEntryKind kind, string path, DateTimeOffset lastUsedUtc)
         {

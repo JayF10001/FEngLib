@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
 
 namespace FEngViewer;
@@ -14,7 +15,9 @@ static class Program
     {
         if (FEngLib.Assets.BinaryRuntime.TryRunWorker(args, out var exitCode))
         { Environment.ExitCode = exitCode; return; }
-        FEngLib.Assets.BinaryRuntime.WorkerHostPath = typeof(Program).Assembly.Location;
+        var assembly = typeof(Program).Assembly;
+        var appHost = Path.Combine(AppContext.BaseDirectory, assembly.GetName().Name + ".exe");
+        FEngLib.Assets.BinaryRuntime.WorkerHostPath = File.Exists(appHost) ? appHost : assembly.Location;
         // Pick the saved language before any window or menu text is created.
         EditorStrings.Language = EditorStrings.ParseLanguage(ViewerSettings.Load().Language);
         ApplicationConfiguration.Initialize();

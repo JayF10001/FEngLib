@@ -123,8 +123,13 @@ public abstract class RenderTreeNode<TObject, TScript, TScriptTracks> : RenderTr
             if(context.PreviewFrames!=null && context.PreviewFrames.TryGetValue(FrontendObject,out var shared))frame=shared;
             var script = FrontendObject.FindScript(frame.ScriptId);
             CurrentScriptTime = frame.Time;
-            if (script != null)
-                try { ApplyScript(script, script.Tracks); }
+            if (script != null || frame.DraftTracks != null)
+                try
+                {
+                    if (frame.DraftTracks is TScriptTracks typed) ApplyScript(script, typed);
+                    else if (frame.DraftTracks != null) ApplyCommonTracks(frame.DraftTracks);
+                    else ApplyScript(script, script.Tracks);
+                }
                 catch (Exception e) when (e is InvalidOperationException or ArgumentException or NullReferenceException)
                 { PoseError = e.Message; LoadProperties(); }
         }
@@ -223,7 +228,9 @@ public abstract class RenderTreeNode<TObject, TScript, TScriptTracks> : RenderTr
         Size = FrontendObject.Data.Size;
     }
 
-    protected virtual void ApplyScript(TScript script, TScriptTracks tracks)
+    protected virtual void ApplyScript(TScript script, TScriptTracks tracks) => ApplyCommonTracks(tracks);
+
+    private void ApplyCommonTracks(ScriptTracks tracks)
     {
         if (tracks.Color is { } colorTrack)
             Color = InterpolateHelper(colorTrack);

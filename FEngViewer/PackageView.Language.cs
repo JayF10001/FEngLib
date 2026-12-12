@@ -113,8 +113,7 @@ public partial class PackageView
 
                 _backdropChoice.SelectedIndex = index;
                 _backdropChoice.AccessibleName = EditorStrings.T("背景", "Backdrop");
-                _backdropChoice.ToolTipText = EditorStrings.T("工作区背景；实际 FNG 画布固定为黑色",
-                    "Work-area backdrop; the actual FNG canvas stays black");
+                _backdropChoice.ToolTipText = EditorStrings.T("画布外围的工作区背景", "Work-area backdrop around the canvas");
             }
 
             if (_zoomChoice != null)
@@ -175,6 +174,12 @@ public partial class PackageView
     /// <summary>Re-renders the index/child counters, which are built from templates.</summary>
     private void RefreshSelectionCounterText()
     {
+        if (viewOutput.SelectedObjects.Count > 1)
+        {
+            LblItemIndex.Text = null;
+            LblChildsCount.Text = null;
+            return;
+        }
         var node = treeView1?.SelectedNode;
         if (_currentPackage == null)
         {

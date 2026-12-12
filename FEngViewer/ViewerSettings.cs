@@ -14,7 +14,9 @@ internal sealed class ViewerLayoutState
     public string LeftMode { get; set; } = "tree";
     public bool SimpleTree { get; set; } = true;
     public bool DarkTheme { get; set; }
+    public bool WheelAdjustsInspectorValues { get; set; }
     public string Language { get; set; } = "zh-CN";
+    public string StandaloneContainerFolder { get; set; }
     public string[] RecentProjects { get; set; } = Array.Empty<string>();
     public string[] RecentContainers { get; set; } = Array.Empty<string>();
     public string[] RecentFiles { get; set; } = Array.Empty<string>();
@@ -30,6 +32,8 @@ internal sealed class ViewerLayoutState
         PreviewAspect = PreviewAspect,
         LeftMode = LeftMode
         ,SimpleTree = SimpleTree, DarkTheme = DarkTheme, Language = Language,
+        WheelAdjustsInspectorValues = WheelAdjustsInspectorValues,
+        StandaloneContainerFolder = StandaloneContainerFolder,
         RecentProjects = RecentProjects ?? Array.Empty<string>(),
         RecentContainers = RecentContainers ?? Array.Empty<string>(),
         RecentFiles = RecentFiles ?? Array.Empty<string>(),

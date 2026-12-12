@@ -79,7 +79,6 @@ namespace FEngViewer
 			this.viewOutput.Size = new System.Drawing.Size(640, 480);
 			this.viewOutput.TabIndex = 0;
 			this.viewOutput.TabStop = false;
-			this.viewOutput.MouseClick += this.viewOutput_MouseClick;
 			this.viewOutput.MouseMove += this.viewOutput_MouseMove;
 			// 
 			// labelCoordDisplay

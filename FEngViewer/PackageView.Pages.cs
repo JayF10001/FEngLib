@@ -63,7 +63,8 @@ public partial class PackageView
         var files = _leftMode == WorkspaceLeftMode.Files;
         _workspaceDetails.Visible = files;
         _inspector.Visible = !files;
-        _propertyEmptyLabel.Visible = !files && objectPropertyGrid.SelectedObject == null;
+        _propertyEmptyLabel.Visible = !files && viewOutput.SelectedObjects.Count < 2 &&
+            objectPropertyGrid.SelectedObject == null;
         groupBox1.Visible = !files;
         _propertyTitle.Text = files ? EditorStrings.T("文件信息（预览模式）","File information (preview mode)") : EditorStrings.T("属性","Properties");
         UpdateWorkspaceInformation();

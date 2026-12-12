@@ -100,6 +100,10 @@ public interface IScriptedObject : ICloneable
 
 	Script CreateScript();
 
+	void AddScript(Script script);
+
+	bool RemoveScript(Script script);
+
 	Script FindScript(uint id);
 }
 
@@ -231,6 +235,10 @@ public abstract class BaseObject<TData, TScript> : IObject<TData>, IScriptedObje
 		Scripts.Add(script);
 		return script;
 	}
+
+	public bool RemoveScript(Script script) => script is TScript typed && Scripts.Remove(typed);
+
+	public void AddScript(Script script) => Scripts.Add((TScript)script);
 
 	public TScript FindScript(uint id)
 	{

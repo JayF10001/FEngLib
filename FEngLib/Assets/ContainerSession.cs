@@ -83,15 +83,20 @@ public sealed class ContainerSession
 
     internal static ContainerSession ForNewCopy(ContainerBlockIndex index, string directory, string output,
         string originalPath = null)
+        => ForNewCopy(string.IsNullOrWhiteSpace(originalPath) ? index.SourcePath : originalPath,
+            index.SourceLength, index.SourceSha256, directory, output);
+
+    internal static ContainerSession ForNewCopy(string sourcePath, long sourceLength, string sha256,
+        string directory, string output)
         => new()
         {
-            ContainerId = $"{Path.GetFileNameWithoutExtension(index.SourcePath)}-{index.SourceSha256[..12]}",
-            OriginalPath = string.IsNullOrWhiteSpace(originalPath) ? index.SourcePath : Path.GetFullPath(originalPath),
-            OriginalLength = index.SourceLength,
-            OriginalSha256 = index.SourceSha256,
+            ContainerId = $"{Path.GetFileNameWithoutExtension(sourcePath)}-{sha256[..12]}",
+            OriginalPath = Path.GetFullPath(sourcePath),
+            OriginalLength = sourceLength,
+            OriginalSha256 = sha256,
             WorkingCopyPath = output,
-            WorkingCopyLength = index.SourceLength,
-            WorkingCopySha256 = index.SourceSha256,
+            WorkingCopyLength = sourceLength,
+            WorkingCopySha256 = sha256,
             SessionDirectory = directory
         };
 

@@ -412,7 +412,11 @@ public partial class PackageView : Form
 
 	private void ClearObjectSelection()
 	{
-		treeView1.SelectedNode = null;
+		var wasBatch = _boundDocument?.BatchSelectionGuids.Length > 1;
+		ClearBatchSelectionState();
+		_syncingObjectSelection = true;
+		try { treeView1.SelectedNode = null; }
+		finally { _syncingObjectSelection = false; }
 		viewOutput.SelectedNode = null;
 		if ((_boundDocument ?? ActiveDocument) is { } owner) owner.SelectedGuid = null;
 		LblItemIndex.Text = EditorStrings.T("索引：00000","Index: 00000");
@@ -420,12 +424,18 @@ public partial class PackageView : Form
 			+ EditorStrings.T(" | 总计："," | Total: ") + (_currentPackage?.Objects.Count ?? 0);
 		SetPropertyTarget(null);
 		treeView1.Invalidate();
+		if (wasBatch) _statusLeft.Text = _workspace.StatusMessage;
 	}
 
 	private void treeView1_AfterSelect(object sender, TreeViewEventArgs e)
 	{
-		if (_restoringTree || _currentPackage == null)
+		if (_restoringTree || _syncingObjectSelection || _currentPackage == null)
 			return;
+		if (e.Action is TreeViewAction.ByMouse or TreeViewAction.ByKeyboard &&
+		    (ModifierKeys & Keys.Shift) != 0 && SelectTreeRange(e.Node)) return;
+		var wasBatch = _boundDocument?.BatchSelectionGuids.Length > 1;
+		ClearBatchSelectionState(e.Node?.Tag as RenderTreeNode);
+		if (wasBatch) _statusLeft.Text = _workspace.StatusMessage;
 
 		if (e.Node == null)
 		{
@@ -483,17 +493,13 @@ public partial class PackageView : Form
 		labelCoordDisplay.Text = $"FE: ({fe.X,4:0}, {fe.Y,4:0}) | Real: ({e.X,4:D}, {e.Y,4:D})";
 	}
 
-	private void viewOutput_MouseClick(object sender, MouseEventArgs e)
+	private void ShowCanvasContextMenu(Point location)
 	{
 		if (_boundDocument == null) return;
-		if (e.Button == MouseButtons.Right)
-		{
-			var ctxPoint = new Point(e.X, e.Y);
-			viewerContextMenu.Show(viewOutput, ctxPoint);
-			return;
-		}
-
-		// Canvas hit testing and selection are handled once, on mouse-down, by GLRenderControl.
+		if (viewOutput.TryGetBoxSelection(out var matches))
+			CreateBoxSelectionMenu(matches).Show(viewOutput, location);
+		else
+			viewerContextMenu.Show(viewOutput, location);
 	}
 
 	public static IEnumerable<TreeNode> FlattenTree(TreeView tv)
@@ -541,6 +547,8 @@ public partial class PackageView : Form
 			return;
 
 		var document = _boundDocument ?? _workspace.Active;
+		var batch = document?.BatchSelectionGuids;
+		var batchLead = treeView1.SelectedNode?.Name;
 		var expanded = FlattenTree(treeView1).Where(n => n.IsExpanded).Select(n => n.Name).ToHashSet();
 		var topKey = treeView1.TopNode?.Name;
 		_workspace.MarkDirty(document);
@@ -550,20 +558,13 @@ public partial class PackageView : Form
 		PopulateTreeView(_currentPackage, _currentRenderTree);
 		foreach (var item in FlattenTree(treeView1)) if (expanded.Contains(item.Name)) item.Expand();
 
-		if (!string.IsNullOrWhiteSpace(treeKey))
+		if (!RestoreBatchSelection(batch, batchLead))
 		{
-			var foundNodes = treeView1.Nodes.Find(treeKey, true);
-			if (foundNodes.Length > 0)
-			{
-				treeView1.SelectedNode = foundNodes.First();
-			}
+			if (!string.IsNullOrWhiteSpace(treeKey))
+				RestoreTreeSelection(treeKey);
+			if (treeView1.SelectedNode == null)
+				ClearObjectSelection();
 		}
-		else
-		{
-			viewOutput.SelectedNode = null;
-		}
-		if (treeView1.SelectedNode == null)
-			ClearObjectSelection();
 		Render();
 		if (!string.IsNullOrEmpty(topKey))
 		{
@@ -580,6 +581,12 @@ public partial class PackageView : Form
 			return;
 
 		TreeNode hit_node = treeView1.GetNodeAt(e.X, e.Y);
+		if (viewOutput.SelectedObjects.Count > 1 && hit_node?.Tag is RenderTreeNode selected &&
+		    viewOutput.SelectedObjects.Contains(selected))
+		{
+			CreateBoxSelectionMenu(viewOutput.SelectedObjects).Show(treeView1, e.Location);
+			return;
+		}
 		treeView1.SelectedNode = hit_node;
 		var ctxPoint = new Point(e.X, e.Y);
 
@@ -609,31 +616,8 @@ public partial class PackageView : Form
 
 	private void renameScriptMenuItem_Click(object sender, EventArgs e)
 	{
-		if (treeView1.SelectedNode?.Tag is not Script script)
-			return;
-
-		var viewNode = (RenderTreeNode)treeView1.SelectedNode.Parent.Tag;
-		var objectData = viewNode.GetObject();
-		var scripts = objectData.GetScripts();
-
-		var objectInput = _packageViewExtensions.ObjectInput(script.Name, false);
-
-		if (!objectInput.NameHash.HasValue)
-			return;
-
-		if (objectInput.Name == script.Name || _packageViewExtensions.NameAlreadyExists(objectInput.Name, objectInput.NameHash.Value, objectData, script))
-			return;
-
-		foreach (var chainedScript in scripts)
-		{
-			if (chainedScript.ChainedId == script.Id)
-				chainedScript.ChainedId = objectInput.NameHash;
-		}
-
-		script.Name = objectInput.Name;
-		script.Id = objectInput.NameHash.Value;
-
-		CurrentPackageWasModified(PackageViewExtensions.GetObjectTreeKey(objectData));
+		if (treeView1.SelectedNode is { Tag: Script script, Parent.Tag: RenderTreeNode owner })
+			RenameAnimationScript(owner.GetObject(), script);
 	}
 
 	private void backgroundColorMenuItem_Click(object sender, EventArgs e)

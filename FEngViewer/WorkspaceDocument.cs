@@ -1,11 +1,14 @@
 using System;
 using System.IO;
+using System.Numerics;
 using FEngLib.Packages;
 using FEngLib.Editing;
 using FEngLib.Assets;
 using System.Drawing;
 
 namespace FEngViewer;
+
+internal readonly record struct SelectionPivot(uint AnchorGuid, Vector2 LocalPoint);
 
 internal sealed class PreviewPlaybackState
 {
@@ -84,6 +87,8 @@ internal sealed class WorkspaceDocument
     public bool CanvasFit { get; set; } = true;
     public PreviewPlaybackState PreviewState { get; set; }
     public uint? SelectedGuid { get; set; }
+    public uint[] BatchSelectionGuids { get; set; } = Array.Empty<uint>();
+    public SelectionPivot? BatchPivot { get; set; }
     public string[] ExpandedTreeKeys { get; set; } = Array.Empty<string>();
     public string TopTreeKey { get; set; }
 

@@ -6,10 +6,13 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Assets\FEngEditor.ico</ApplicationIcon>
     <AssemblyName>FEngEditor</AssemblyName>
+    <Version>1.1.0-preview.1</Version>
     <RootNamespace>FEngViewer</RootNamespace>
     <Product>FEngEditor</Product>
     <AssemblyTitle>FEngEditor</AssemblyTitle>
     <Description>A graphical FNG and container editor for the EA BlackBox Need for Speed games</Description>
+    <BundleBinaryRuntime Condition="'$(BundleBinaryRuntime)' == '' and '$(OS)' == 'Windows_NT'">true</BundleBinaryRuntime>
+    <PlatformTarget Condition="'$(BundleBinaryRuntime)' == 'true'">x64</PlatformTarget>
   </PropertyGroup>
 
   <ItemGroup>
@@ -50,5 +53,7 @@
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
+
+  <Import Project="Build\BinaryRuntime.targets" Condition="'$(BundleBinaryRuntime)' == 'true'" />
 
 </Project>

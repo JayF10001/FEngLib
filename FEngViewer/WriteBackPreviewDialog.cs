@@ -98,15 +98,26 @@ internal sealed class WriteBackPreviewDialog : Form
             (plan.WorkingCopySha256 ?? "—"));
         lines.Add(EditorStrings.T("备份位置           : ", "Backup location    : ") +
             (plan.BackupPath ?? "—"));
-        lines.Add(string.Format(EditorStrings.T("容器块             : {0} 个，本次替换 {1} 个",
-            "Container chunks   : {0} total, {1} replaced this time"),
-            plan.BlockCount, plan.Items.Count(i => i.IsRunnable)));
+        var replaced = plan.Items.Count(i => i.IsRunnable && !i.IsAddition);
+        var added = plan.Items.Count(i => i.IsRunnable && i.IsAddition);
+        lines.Add(added > 0
+            ? string.Format(EditorStrings.T("容器块             : {0} 个，本次替换 {1} 个，新增 {2} 个",
+                "Container chunks   : {0} total, {1} replaced, {2} added"), plan.BlockCount, replaced, added)
+            : string.Format(EditorStrings.T("容器块             : {0} 个，本次替换 {1} 个",
+                "Container chunks   : {0} total, {1} replaced this time"), plan.BlockCount, replaced));
         lines.Add(string.Format(EditorStrings.T("账本待写回         : {0} 个（预检阻断时也会保留计数）",
             "Ledger pending     : {0} (count retained even when preflight blocks)"), plan.PendingChangeCount));
         lines.Add("");
         foreach (var item in plan.Items.Where(i => i.IsRunnable))
         {
-            lines.Add(plan.RebuildWithBinary
+            lines.Add(item.IsAddition
+                ? string.Format(EditorStrings.T("  ▸ 新增 {0}　{1} 字节（Binary 导入）",
+                    "  ▸ Add {0}  {1} bytes (Binary import)"), item.PackageName, item.ReplacementStoredLength)
+                : plan.PreserveUntouchedBlocks
+                    ? string.Format(EditorStrings.T("  ▸ 替换 {0}　{1} → {2} 字节（Binary 导入）",
+                        "  ▸ Replace {0}  {1} → {2} bytes (Binary import)"),
+                        item.PackageName, item.StoredLength, item.ReplacementStoredLength)
+                : plan.RebuildWithBinary
                 ? string.Format(EditorStrings.T("  ▸ {0}　源块 0x{1:X}　{2} → {3} 字节（Binary 重建）",
                     "  ▸ {0}  source chunk 0x{1:X}  {2} → {3} bytes (Binary rebuild)"),
                     item.PackageName, item.BlockOffset, item.StoredLength, item.ReplacementStoredLength)
@@ -115,13 +126,17 @@ internal sealed class WriteBackPreviewDialog : Form
                     item.PackageName, item.BlockOffset, item.StoredLength));
             if (!plan.PublishNewCopy) lines.Add(EditorStrings.T("      替换文件 : ", "      Replacement file   : ") + item.ReplacementPath);
             lines.Add(EditorStrings.T("      替换摘要 : ", "      Replacement SHA256 : ") + item.ReplacementSha256);
-            lines.Add(EditorStrings.T("      块内现有 : ", "      Existing in chunk  : ") + item.CurrentBlockSha256);
+            if (!item.IsAddition)
+                lines.Add(EditorStrings.T("      块内现有 : ", "      Existing in chunk  : ") + item.CurrentBlockSha256);
             lines.Add("");
         }
 
         if (plan.Items.Any(i => i.IsRunnable))
         {
-            lines.Add(plan.RebuildWithBinary
+            lines.Add(plan.PreserveUntouchedBlocks
+                ? EditorStrings.T("非目标块的内容及其在解压后容器中的偏移保持原样。",
+                    "Untouched chunks keep their contents and offsets in the decoded container.")
+                : plan.RebuildWithBinary
                 ? EditorStrings.T("重建会调整块偏移、填充和 TPK 编码；逐一核对 FNG，检查贴图像素、属性及其他资源。",
                     "A rebuild changes chunk offsets, padding, and TPK encoding; check every FNG, along with texture pixels, properties, and other resources.")
                 : EditorStrings.T("非目标块（含填充与压缩块）逐字节保留，所有块偏移不变。",

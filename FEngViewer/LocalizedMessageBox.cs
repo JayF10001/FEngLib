@@ -153,6 +153,7 @@ internal static class MessageBox
 
             if (defaultControl != null && !ReferenceEquals(defaultControl, cancelControl)) AcceptButton = defaultControl;
             CancelButton = cancelControl ?? (buttons is MessageBoxButtons.OK or MessageBoxButtons.OKCancel ? defaultControl : null);
+            ActiveControl = defaultControl;
         }
 
         protected override void OnLoad(EventArgs e)

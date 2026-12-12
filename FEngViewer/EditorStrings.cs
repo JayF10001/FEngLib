@@ -40,7 +40,20 @@ internal static class EditorStrings
         ["Adjusting the color also adjusts the base color of existing color tracks, preserving fade animation and relative keyframes."]
             ="修改颜色时同步调整已有颜色轨道的基准颜色，保留透明动画和相对关键帧。",
         ["Moving the position also moves the base keyframes of existing position tracks, preserving relative animation and interpolation."]
-            ="修改位置时，同步平移此对象已有脚本的位置基准关键帧，保留相对动画和插值设置。"
+            ="修改位置时，同步平移此对象已有脚本的位置基准关键帧，保留相对动画和插值设置。",
+        ["The animation markers are outside the supported range."]="起点或终点的数值超出支持范围。",
+        ["The script has animated RGB. Its color track must be edited separately."]="此脚本的 RGB 颜色随时间变化，请在高级属性中编辑颜色轨道。",
+        ["Increase the duration or reduce the rotation between markers."]="请延长时长，或减小起点和终点之间的旋转角度。",
+        ["The new duration would cut off an existing script event."]="新时长会截断已有的脚本事件。",
+        ["The new duration would cut off a track that is not being edited."]="新时长会截断一条未编辑的轨道。",
+        ["Enter a name of 1 to 48 ASCII characters without spaces or double quotes."]="脚本名须为 1 到 48 个 ASCII 字符，且不含空格和双引号。",
+        ["The script does not belong to the selected object."]="脚本不属于当前对象。",
+        ["Choose another existing script on this object as the next script."]="请选择当前对象上的另一个已有脚本作为后续脚本。",
+        ["One of the selected interface events no longer exists."]="选中的界面事件已不存在。",
+        ["The selected event already starts a different script on this object."]="所选事件已在此对象上绑定其他脚本。",
+        ["The script still has incoming references."]="该脚本仍有事件或前序脚本引用。",
+        ["A script with this name or hash already exists on the object."]="此对象上已有同名或同哈希的脚本。",
+        ["INIT is reserved for initialization."]="INIT 是初始化脚本的保留名称。"
     };
 
     private static readonly Dictionary<string, string> ChineseToEnglish = BuildReverse();
